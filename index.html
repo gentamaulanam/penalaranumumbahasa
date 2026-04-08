@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kuis Penalaran Logis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#10b981',
+                        danger: '#ef4444',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { -webkit-tap-highlight-color: transparent; }
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(8px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        .option-label { transition: all 0.2s ease-in-out; }
+        
+        /* Optimalisasi ukuran font untuk portrait mobile */
+        @media (max-width: 640px) {
+            h1 { font-size: 1.75rem !important; line-height: 2.25rem !important; }
+            #question-text { font-size: 1.05rem !important; line-height: 1.6; }
+            .option-text { font-size: 0.95rem !important; line-height: 1.5; }
+        }
+
+        /* Custom scrollbar untuk navigasi soal */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-gray-800 font-sans min-h-screen pb-10">
+
+    <div class="w-full max-w-3xl mx-auto px-4 py-6 md:py-10">
+        
+        <!-- Header -->
+        <header class="text-center mb-6 fade-in">
+            <h1 class="text-2xl md:text-4xl font-extrabold text-gray-900 mb-2 tracking-tight">
+                <i class="fas fa-brain text-primary mr-2"></i> Kuis Penalaran Logis
+            </h1>
+            <p class="text-sm md:text-base text-gray-600">Uji kemampuan logika dan pemecahan masalah Anda.</p>
+        </header>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="bg-white rounded-2xl shadow-md p-4 md:p-8 mb-8 fade-in relative">
+            
+            <!-- Score Counter & Progress Bar -->
+            <div class="mb-5 md:mb-6">
+                <!-- Status Bar: Portrait Optimized -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4 border-b border-gray-100 pb-4">
+                    
+                    <div class="flex flex-row w-full sm:w-auto items-center justify-between gap-2">
+                        <div class="flex-1 sm:flex-none px-3 py-2.5 bg-green-50 text-green-700 border border-green-200 rounded-xl font-bold text-sm shadow-sm flex items-center justify-center">
+                            <i class="fas fa-check-circle mr-2 text-green-500"></i> Benar: <span id="count-correct" class="ml-1 text-base">0</span>
+                        </div>
+                        <div class="flex-1 sm:flex-none px-3 py-2.5 bg-red-50 text-red-700 border border-red-200 rounded-xl font-bold text-sm shadow-sm flex items-center justify-center">
+                            <i class="fas fa-times-circle mr-2 text-red-500"></i> Salah: <span id="count-wrong" class="ml-1 text-base">0</span>
+                        </div>
+                    </div>
+
+                    <span id="level-indicator" class="w-full sm:w-auto text-center px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-widest bg-gray-100 text-gray-600 border border-gray-200">
+                        Tingkat Kesulitan
+                    </span>
+                </div>
+
+                <div class="flex justify-between text-xs md:text-sm font-semibold text-gray-500 mb-2 mt-2">
+                    <span>Soal <span id="current-q-num" class="text-gray-900">1</span> dari <span id="total-q-num">51</span></span>
+                    <span id="progress-percent" class="text-primary">0%</span>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-2 md:h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-primary h-full rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Navigasi Lompat Nomor Soal -->
+            <div class="mb-6">
+                <button id="toggle-nav-btn" class="w-full flex items-center justify-between px-4 py-3 bg-blue-50 border border-blue-200 rounded-xl text-primary font-bold shadow-sm transition-all active:scale-[0.98] hover:bg-blue-100 focus:outline-none">
+                    <div class="flex items-center">
+                        <i class="fas fa-th mr-3"></i> Navigasi Nomor Soal
+                    </div>
+                    <i id="toggle-nav-icon" class="fas fa-chevron-down transition-transform duration-300"></i>
+                </button>
+                
+                <div id="nav-grid-container" class="hidden mt-3 p-4 bg-gray-50 border border-gray-200 rounded-xl shadow-inner">
+                    <div id="question-nav-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2 max-h-56 overflow-y-auto pr-1 custom-scrollbar">
+                        <!-- Tombol navigasi nomor di-inject via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div id="question-area" class="mb-6">
+                <h2 id="question-text" class="text-base md:text-xl font-medium text-gray-800 mb-6 leading-relaxed text-left md:text-justify">
+                    <!-- Pertanyaan akan diisi lewat JS -->
+                </h2>
+
+                <div id="options-container" class="space-y-3">
+                    <!-- Opsi akan diisi lewat JS -->
+                </div>
+                
+                <!-- Live Explanation Box -->
+                <div id="explanation-container" class="hidden mt-6 p-4 md:p-5 rounded-xl border-l-4 shadow-sm">
+                    <h4 id="explanation-title" class="font-bold mb-3 flex flex-wrap items-center text-base md:text-lg gap-2"></h4>
+                    <div id="explanation-text" class="text-gray-700 leading-relaxed text-sm bg-white p-4 rounded-lg border border-opacity-50 opacity-95"></div>
+                </div>
+            </div>
+
+            <!-- Navigation Buttons: Portrait Optimized -->
+            <div class="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center border-t border-gray-100 pt-5 mt-4 gap-3">
+                <button id="prev-btn" class="hidden w-full sm:w-auto px-5 py-3 md:py-2.5 border-2 border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 font-bold transition-colors active:scale-95">
+                    <i class="fas fa-arrow-left mr-2"></i> Sebelumnya
+                </button>
+                <div class="flex-grow hidden sm:block"></div>
+                <button id="next-btn" class="hidden w-full sm:w-auto px-6 py-3 md:py-2.5 bg-primary hover:bg-blue-600 text-white rounded-xl font-bold shadow-md transition-all active:scale-95 animate-bounce-short">
+                    Selanjutnya <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+                <button id="submit-btn" class="hidden w-full sm:w-auto px-6 py-3 md:py-2.5 bg-secondary hover:bg-green-600 text-white rounded-xl font-bold shadow-md transition-all active:scale-95">
+                    Lihat Skor Akhir <i class="fas fa-flag-checkered ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Container -->
+        <div id="result-container" class="hidden bg-white rounded-2xl shadow-md p-6 md:p-10 mb-8 fade-in text-center">
+            <div class="inline-flex items-center justify-center w-20 h-20 md:w-24 md:h-24 rounded-full bg-blue-50 border-4 border-blue-100 mb-6">
+                <i class="fas fa-trophy text-4xl md:text-5xl text-yellow-500"></i>
+            </div>
+            <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 mb-2">Kuis Selesai!</h2>
+            
+            <div class="flex flex-col md:flex-row justify-center items-center gap-6 mt-8 mb-6 bg-gray-50 p-6 rounded-2xl border border-gray-100">
+                <div class="text-center w-full md:w-auto">
+                    <p class="text-xs md:text-sm text-gray-500 uppercase tracking-widest font-bold mb-1">Skor Akhir</p>
+                    <p class="text-5xl font-black text-primary">
+                        <span id="final-score">0</span><span class="text-2xl text-gray-300 font-medium mx-1">/</span><span id="final-total" class="text-3xl text-gray-400">51</span>
+                    </p>
+                </div>
+                <div class="h-px w-full md:w-px md:h-16 bg-gray-200"></div>
+                <div class="text-center w-full md:w-auto">
+                    <p class="text-xs md:text-sm text-gray-500 uppercase tracking-widest font-bold mb-1">Akurasi</p>
+                    <p id="accuracy-percent" class="text-5xl font-black text-secondary">0%</p>
+                </div>
+            </div>
+
+            <div id="score-message" class="mt-2 mb-8 font-medium text-sm md:text-lg px-4 py-3 rounded-xl inline-block w-full"></div>
+
+            <div class="flex justify-center">
+                 <button id="restart-btn" class="w-full md:w-auto px-8 py-3.5 bg-gray-800 hover:bg-gray-900 text-white rounded-xl font-bold shadow-md transition-all active:scale-95">
+                    <i class="fas fa-redo mr-2"></i> Ulangi Kuis dari Awal
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Pertanyaan Lengkap (51 Soal)
+        const quizData = [
+            // --- TINGKAT MUDAH ---
+            {
+                level: "Mudah",
+                question: "Apabila tidak pernah menang dalam kompetisi tingkat daerah, atlet tidak boleh ikut audisi untuk pertandingan nasional. Hal ini berlaku bagi atlet badminton. Manakah simpulan berikut yang BENAR?",
+                options: [
+                    "Atlet badminton diharapkan menang dalam kompetisi daerah agar dapat mengikuti kegiatan audisi nasional.",
+                    "Semua atlet boleh ikut audisi untuk pertandingan nasional jika pernah menang dalam kompetisi daerah.",
+                    "Para atlet boleh ikut audisi untuk pertandingan nasional meski tidak pernah menang di kompetisi daerah.",
+                    "Semua atlet pernah menang dalam kegiatan kompetisi di tingkat daerah, kecuali para pemain badminton.",
+                    "Atlet badminton tidak boleh mengikuti audisi pertandingan nasional jika tidak pernah menang di kompetisi daerah."
+                ],
+                correctAnswer: 4, 
+                explanation: "**Silogisme (Modus Tollens):** Jika tidak menang daerah -> tidak boleh ikut nasional. Aturan ini berlaku untuk atlet badminton. Maka, atlet badminton tidak boleh mengikuti audisi nasional jika tidak menang di daerah.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) 'Diharapkan menang' adalah opini dan tujuan yang tidak dibahas dalam premis teks.<br>• (b) Ini adalah kesalahan logika terbalik (P -> Q tidak sama dengan Q -> P). Premis hanya membatasi yang <i>tidak</i> menang.<br>• (c) Bertentangan mutlak dengan aturan utama.<br>• (d) Tidak ada informasi persentase bahwa 'semua' atlet pernah menang."
+            },
+            {
+                level: "Mudah",
+                question: "Saat ini hanya ada beberapa penjual asongan di stasiun kota karena stasiun kota sepi penumpang. Biasanya, jika jam kantor selesai, stasiun kota ramai dipenuhi penumpang. Berdasarkan pernyataan di atas, manakah simpulan yang BENAR?",
+                options: [
+                    "Saat ini waktunya jam kantor selesai.",
+                    "Saat ini stasiun kota ramai oleh penumpang.",
+                    "Saat ini bukan waktunya jam kantor selesai.",
+                    "Saat ini stasiun kota ramai dengan pedagang asongan.",
+                    "Saat ini banyak penumpang kereta di stasiun kota."
+                ],
+                correctAnswer: 2,
+                explanation: "**Modus Tollens:** Jika jam kantor selesai -> stasiun ramai. Fakta di lapangan menyatakan 'stasiun kota sepi'. Kesimpulan logisnya adalah saat ini bukan waktunya jam kantor selesai.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Bertentangan dengan fakta karena jika jam kantor selesai, seharusnya ramai.<br>• (b & e) Bertentangan langsung dengan teks yang menyebutkan 'stasiun kota sepi penumpang'.<br>• (d) Teks menyebutkan hanya ada 'beberapa' penjual asongan, bukan ramai pedagang."
+            },
+            {
+                level: "Mudah",
+                question: "Banyaknya rumah kosong yang terbengkalai di suatu kampung menyebabkan rumah ditumbuhi tanaman liar. Banyaknya tanaman liar menyebabkan munculnya banyak nyamuk. Meskipun pengurus kampung telah melakukan sosialisasi pola hidup sehat, namun angka penyakit malaria tidak menurun karena banyaknya nyamuk di kampung tersebut. Berdasarkan informasi di atas, manakah pernyataan di bawah ini yang BENAR?",
+                options: [
+                    "Meningkatnya kasus malaria disebabkan oleh banyaknya rumah kosong terbengkalai.",
+                    "Lebatnya tanaman liar disebabkan kurang tepatnya sosialisasi pola hidup sehat oleh pengurus kampung.",
+                    "Banyaknya nyamuk menyebabkan pengurus kampung melakukan sosialisasi pola hidup sehat.",
+                    "Adanya sosialisasi pola hidup sehat menjadikan banyak rumah kosong terbengkalai.",
+                    "Banyaknya nyamuk di kampung tersebut disebabkan oleh banyaknya rumah terbengkalai."
+                ],
+                correctAnswer: 4, 
+                explanation: "**Silogisme hipotetik (Rantai Kausalitas):** Rumah kosong terbengkalai -> tanaman liar -> banyak nyamuk -> angka malaria tidak menurun. Jadi, akar masalah dari banyaknya nyamuk di kampung tersebut disebabkan oleh banyaknya rumah terbengkalai.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Teks menyatakan angka malaria 'tidak menurun', bukan 'meningkat'.<br>• (b) Sosialisasi bukan pemicu tanaman liar. Tanaman liar dipicu oleh rumah kosong.<br>• (c) Tidak disebutkan bahwa nyamuk adalah alasan sosialisasi dilakukan.<br>• (d) Hubungan sebab-akibatnya terbalik."
+            },
+            {
+                level: "Mudah",
+                question: "Stres yang dialami pekerja menyebabkan mereka sering mendengarkan lagu dangdut. Seringnya mendengarkan lagu dangdut menyebabkan pekerja sering berjoget. Meskipun atasan mereka telah mengurangi beban tugas pekerja, tetap saja banyak tugas yang tidak selesai karena pekerja sering berjoget. Berdasarkan informasi di atas, manakah pernyataan di bawah ini yang BENAR?",
+                options: [
+                    "Berkurangnya beban tugas pekerja menyebabkan mereka merasa stres.",
+                    "Seringnya pekerja berjoget menyebabkan atasan mengurangi beban kerja.",
+                    "Seringnya lagu dangdut diputar disebabkan berkurangnya tugas para pekerja.",
+                    "Pekerja menjadi sering berjoget karena mereka mengalami stres akibat beban kerja.",
+                    "Selesainya pekerjaan disebabkan banyak pekerja yang mengalami stres."
+                ],
+                correctAnswer: 3, 
+                explanation: "**Rantai sebab-akibat:** Stres beban kerja -> dengar dangdut -> sering berjoget -> tugas tidak selesai. Kesimpulannya, akar penyebab pekerja menjadi sering berjoget adalah karena mereka mengalami stres akibat beban kerja.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Stresnya sudah ada di awal akibat beban tugas sebelumnya, bukan karena beban dikurangi.<br>• (b) Atasan mengurangi beban bukan karena mereka berjoget.<br>• (c) Lagu dangdut diputar karena stres, bukan karena tugas berkurang.<br>• (e) Teks menyebut tugas justru 'tidak selesai'."
+            },
+            {
+                level: "Mudah",
+                question: "Listrik banyak digunakan orang untuk mendapatkan pencahayaan di dalam ruangan. Selain itu, listrik juga menjadi sarana untuk menggerakkan mesin di pabrik. Namun, penggunaan listrik yang berlebihan dapat menyebabkan dampak negatif bagi diri sendiri dan lingkungan. Penggunaan listrik yang berlebihan dapat membebani anggaran rumah tangga dan meningkatkan polusi udara. Berdasarkan informasi tersebut, manakah pernyataan berikut yang PASTI SALAH?",
+                options: [
+                    "Polusi udara meningkat karena penggunaan listrik yang berlebihan.",
+                    "Anggaran rumah tangga meningkat karena penggunaan listrik.",
+                    "Listrik dapat menyebabkan orang dapat mengatur suhu ruangan.",
+                    "Pengguna peralatan elektronik mungkin tidak menggunakan listrik.",
+                    "Penggunaan listrik berlebihan tidak menyebabkan polusi udara dan air."
+                ],
+                correctAnswer: 4, 
+                explanation: "Teks secara eksplisit menyatakan: 'Penggunaan listrik yang berlebihan dapat membebani anggaran... dan <i>meningkatkan polusi udara</i>'. Pernyataan (e) yang mengatakan 'tidak menyebabkan polusi' bertentangan mutlak dengan teks sehingga PASTI SALAH.<br><br><i>Kenapa opsi lain bukan 'pasti salah'?</i><br>• (a & b) Keduanya PASTI BENAR karena tertulis langsung di dalam teks.<br>• (c) Mungkin benar (AC/Kipas angin ruangan).<br>• (d) Mungkin benar (bisa saja menggunakan elektronik baterai/solar)."
+            },
+            {
+                level: "Mudah",
+                question: "Melukis bermanfaat untuk meningkatkan kemampuan kecerdasan karena mengembangkan pemikiran abstrak. Selain itu, melukis juga melatih motorik halus dan mengembangkan kreativitas. Meskipun demikian, terlalu lama melukis dapat berdampak negatif, seperti memunculkan rasa bosan yang dapat menurunkan minat belajar. Berdasarkan informasi tersebut, manakah pernyataan berikut yang PASTI BENAR?",
+                options: [
+                    "Beberapa orang yang memiliki minat belajar tinggi akan menyukai kegiatan melukis.",
+                    "Kegiatan melukis cenderung menurunkan minat belajar seseorang.",
+                    "Beberapa masalah terkait kejenuhan disebabkan melukis yang terlalu lama.",
+                    "Kurangnya daya kreativitas dapat diatasi dengan melakukan kegiatan melukis.",
+                    "Orang yang mengalami rasa bosan biasanya menghabiskan waktunya dengan melukis."
+                ],
+                correctAnswer: 2, 
+                explanation: "Teks menyatakan '...terlalu lama melukis dapat berdampak negatif, seperti memunculkan rasa bosan...'. Opsi (c) memparafrasekan informasi ini dengan tepat bahwa kejenuhan (rasa bosan) disebabkan durasi melukis yang terlalu lama.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Tidak ada jaminan orang berminat belajar tinggi pasti menyukai melukis.<br>• (b) Yang menurunkan minat adalah melukis <i>terlalu lama</i>, bukan melukis itu sendiri.<br>• (d) Melukis diklaim mengembangkan kreativitas, tapi tidak diklaim sebagai solusi mutlak mengatasi kurangnya daya kreativitas.<br>• (e) Kebosanan timbul akibat melukis kelamaan, bukan kebalikannya."
+            },
+            {
+                level: "Mudah",
+                question: "Kota ZZ dikenal sebagai kota hijau yang mengutamakan kesehatan lingkungan. Hal ini terlihat dari berbagai program ramah lingkungan yang diterapkan, seperti penanaman pohon secara berkala di ruang umum. Selain itu, pemerintah kota juga memberikan insentif kepada RT yang berpartisipasi aktif dalam kegiatan pelestarian lingkungan. Berdasarkan data yang tercatat, setidaknya setiap tahun ada lima RT yang mendapatkan penghargaan. Berdasarkan paragraf di atas manakah di bawah ini pernyataan yang PALING MUNGKIN BENAR mengenai Kota ZZ?",
+                options: [
+                    "Jumlah RT yang mendapatkan penghargaan akan meningkat setiap tahun.",
+                    "Kota ZZ hanya memberikan insentif kepada warga menanam pohon di ruang umum.",
+                    "Setiap tahun ada RT yang akan mendapatkan insentif dari Pemerintah Kota ZZ.",
+                    "Pemerintah Kota ZZ tidak memberikan insentif sebelum ada program ramah lingkungan.",
+                    "Sebelum ada penghargaan, tidak ada RT ikut dalam program ramah lingkungan."
+                ],
+                correctAnswer: 2, 
+                explanation: "Teks menyatakan secara langsung: 'Berdasarkan data yang tercatat, setidaknya setiap tahun ada lima RT yang mendapatkan penghargaan'. 'Setidaknya lima' mengonfirmasi bahwa pasti selalu ada (>0) RT yang mendapatkannya tiap tahun.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Tidak ada jaminan jumlahnya akan selalu 'meningkat'.<br>• (b) Kata 'hanya' salah, insentif diberikan untuk 'pelestarian lingkungan' secara umum.<br>• (d & e) Teks tidak memberikan data mengenai masa lalu sebelum adanya program/penghargaan."
+            },
+            {
+                level: "Mudah",
+                question: "Daging sapi banyak dikonsumsi untuk menambah asupan protein hewani dalam tubuh. Selain itu, daging sapi juga menyediakan energi yang dibutuhkan untuk aktivitas sehari-hari. Namun, konsumsi daging sapi yang berlebihan dapat menyebabkan dampak negatif bagi kesehatan tubuh dan pengeluaran keuangan. Konsumsi daging sapi yang berlebihan dapat meningkatkan kadar kolesterol dalam darah dan menambah biaya makan. Berdasarkan informasi tersebut, manakah pernyataan berikut yang PASTI SALAH?",
+                options: [
+                    "Biaya makan seseorang meningkat karena mengonsumsi daging.",
+                    "Daging sapi tidak menyebabkan peningkatan kolesterol dalam darah.",
+                    "Kesehatan tubuh seseorang menurun karena konsumsi daging sapi berlebihan.",
+                    "Daging sapi dapat membantu pembentukan otot pada tubuh manusia.",
+                    "Orang yang terlihat kurang berenergi disarankan mengonsumsi daging sapi."
+                ],
+                correctAnswer: 1, 
+                explanation: "Teks secara eksplisit menyatakan bahwa 'Konsumsi daging sapi yang berlebihan dapat meningkatkan kadar kolesterol dalam darah'. Maka, opsi (b) yang menyebutkan bahwa daging sapi 'tidak menyebabkan peningkatan kolesterol' bertentangan mutlak dengan teks sehingga PASTI SALAH.<br><br><i>Kenapa opsi lain bukan 'pasti salah'?</i><br>• (a & c) Keduanya PASTI BENAR (tertulis persis di teks).<br>• (d) Mungkin benar (relevan dengan asupan protein).<br>• (e) Mungkin benar (relevan dengan ketersediaan energi)."
+            },
+            {
+                level: "Mudah",
+                question: "Untuk memenuhi kebutuhan bulanan, X akan berbelanja di swalayan dekat rumah atau berbelanja melalui internet. Teman X menawarkan pergi bersama ke pusat grosir yang terkenal murah. Karena lokasinya di luar kota, X menolak tawaran tersebut. Apa yang paling mungkin dilakukan X untuk memenuhi kebutuhan bulanannya?",
+                options: [
+                    "Berbelanja di swalayan dekat rumah dan berbelanja melalui internet.",
+                    "Berbelanja di swalayan dekat rumah atau berbelanja melalui internet.",
+                    "Pergi berbelanja di pusat grosir yang lokasinya paling dekat dengan rumahnya.",
+                    "Berbelanja di swalayan dekat rumah, tetapi tidak berbelanja melalui internet.",
+                    "Berbelanja melalui internet, tetapi tidak berbelanja di swalayan dekat rumah."
+                ],
+                correctAnswer: 1, 
+                explanation: "X memiliki pilihan awal: ke swalayan ATAU via internet. Meskipun temannya mengajak ke grosir, X menolak tawaran tersebut. Artinya, X tidak mengubah rencananya dan tetap akan menjalankan opsi awalnya: berbelanja di swalayan atau melalui internet.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kata hubung 'dan' salah, syarat awalnya adalah 'atau' (memilih salah satu).<br>• (c) Opsi ke grosir sudah ditolaknya mentah-mentah.<br>• (d & e) Kita tidak tahu pasti opsi spesifik mana yang ia pilih di akhir, sehingga opsi (b) yang paling merangkum keputusannya."
+            },
+            {
+                level: "Mudah",
+                question: "Di koloni Mars pada tahun 2100, oksigen, air, dan makanan diproduksi dengan rasio 5 : 4 : 3 untuk mendukung kehidupan. Jika persediaan oksigen yang digunakan dalam sehari adalah 50 liter, berapa liter makanan yang dibutuhkan?",
+                options: [
+                    "20 liter.",
+                    "25 liter.",
+                    "30 liter.",
+                    "35 liter.",
+                    "40 liter."
+                ],
+                correctAnswer: 2, 
+                explanation: "Diketahui Rasio Oksigen : Air : Makanan = 5 : 4 : 3. <br>Oksigen adalah 5 bagian. Jika 5 bagian = 50 liter, maka 1 bagian = 10 liter.<br>Makanan adalah 3 bagian. Maka jumlah makanan = 3 * 10 = 30 liter."
+            },
+            {
+                level: "Mudah",
+                question: "Jumlah penggunaan pupuk tahun lalu 20% lebih sedikit dibandingkan jumlah yang digunakan tahun ini. Jika jumlah pupuk yang digunakan tahun ini adalah 240 kg, berapakah jumlah pupuk yang digunakan tahun lalu?",
+                options: [
+                    "180 kg.",
+                    "185 kg.",
+                    "190 kg.",
+                    "192 kg.",
+                    "200 kg."
+                ],
+                correctAnswer: 3, 
+                explanation: "Penggunaan pupuk tahun lalu = 100% - 20% dari jumlah tahun ini.<br>Maka, tahun lalu = 80% dari 240 kg.<br>Perhitungan: (80/100) * 240 = 192 kg."
+            },
+
+            // --- TINGKAT MENENGAH ---
+            {
+                level: "Menengah",
+                question: "Siswa Sekolah JKH yang menjadi juara nasional paduan suara mampu membuat lagu. Sebagian dari mereka juga mampu bermain teater musikal lebih baik dari siswa sekolah lain. Berdasarkan informasi di atas, manakah simpulan yang PALING TEPAT?",
+                options: [
+                    "Semua siswa Sekolah JKH yang menjadi juara nasional lomba paduan suara mampu bermain teater musikal.",
+                    "Sebagian siswa yang kurang mahir dalam bermain teater bukan merupakan siswa dari Sekolah JKH.",
+                    "Siswa Sekolah JKH yang memenangkan juara nasional lomba paduan suara mampu membuat lagu dan bermain teater.",
+                    "Beberapa siswa Sekolah JKH mampu membuat lagu, namun tidak bisa membuat teater musikal.",
+                    "Beberapa siswa Sekolah JKH yang dapat membuat lagu juga dapat bermain teater musikal lebih baik dari sekolah lain."
+                ],
+                correctAnswer: 4, 
+                explanation: "Berdasarkan premis, (semua) juara nasional dari JKH mampu membuat lagu. Karena 'sebagian dari mereka' mampu bermain teater musikal, berarti ada <i>beberapa</i> siswa JKH yang memiliki kedua kemampuan tersebut (membuat lagu sekaligus jago bermain teater).<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kata 'Semua' salah total karena teks menyebutkan 'Sebagian'.<br>• (b) Terlalu berasumsi ke hal di luar teks.<br>• (c) Kalimat ini tidak menggunakan kata 'sebagian', sehingga maknanya menjadi generalisasi (semua).<br>• (d) Teks hanya bilang sebagian mampu bermain teater, tidak memastikan sisa sebagiannya 'pasti tidak bisa'."
+            },
+            {
+                level: "Menengah",
+                question: "Mengonsumsi sayuran mentah banyak dilakukan karena rasanya yang segar dan variasinya berbagai macam. Salah satu jenis sayuran mentah yang banyak dikonsumsi adalah sayuran jenis X yang warnanya yang cerah dan banyak mengandung air. Berdasarkan paparan tersebut, manakah simpulan yang PALING TEPAT?",
+                options: [
+                    "Semua sayuran yang masih mentah banyak mengandung air.",
+                    "Sayuran mentah selain jenis X tidak memiliki warna yang cerah.",
+                    "Hanya sayuran mentah jenis X yang variasinya berbagai macam.",
+                    "Beberapa orang makan sayuran mentah jenis X karena menggugah selera.",
+                    "Sayuran mentah yang rasanya segar pasti warnanya cerah."
+                ],
+                correctAnswer: 3, 
+                explanation: "Berdasarkan bacaan, sayuran mentah dikonsumsi karena 'rasanya segar' (artinya menggugah selera). Karena sayuran X adalah bagian dari sayuran mentah yang banyak dikonsumsi, disimpulkan bahwa beberapa orang memakannya karena alasan selera tersebut.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kata 'Semua' terjebak generalisasi absolut yang salah.<br>• (b) Teks tidak pernah bilang sayur lain pucat.<br>• (c) Variasi berbagai macam adalah sifat sayur mentah umumnya, bukan 'Hanya' jenis X.<br>• (e) Kata 'Pasti' terlalu mutlak dan menggeneralisasi."
+            },
+            {
+                level: "Menengah",
+                question: "Pedagang Pasar SKY yang terdaftar dalam paguyuban UMKM menjual makanan. Sebagian dari mereka juga berjualan minuman herbal lebih bervariasi dibandingkan penjual lain. Berdasarkan informasi di atas, manakah simpulan yang tepat?",
+                options: [
+                    "Sebagian pedagang yang tidak menjual minuman herbal bukan merupakan bagian dari pedagang Pasar SKY.",
+                    "Semua pedagang Pasar SKY yang terdaftar di paguyuban UMKM menjual minuman herbal yang lebih bervariasi.",
+                    "Beberapa pedagang Pasar SKY yang berjualan makanan dan minuman herbal yang lebih bervariasi dari penjual lain.",
+                    "Beberapa pedagang Pasar SKY berjualan makanan yang lebih bervariasi dari penjual lain, namun tidak menjual minuman herbal.",
+                    "Pedagang Pasar SKY yang terdaftar dalam paguyuban UMKM berjualan makanan dan minuman herbal."
+                ],
+                correctAnswer: 2, 
+                explanation: "Semua pedagang di paguyuban tersebut menjual makanan. Karena 'sebagian' dari mereka juga menjual minuman herbal, maka irisan logisnya adalah: ada 'beberapa' pedagang Pasar SKY yang berjualan makanan sekaligus minuman herbal yang bervariasi.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Menjual herbal bukan penentu status pedagang pasar.<br>• (b) 'Semua' salah, teks mengatakan hanya 'sebagian'.<br>• (d) Tidak ada klaim pasti bahwa sebagian lainnya spesifik 'tidak menjual'.<br>• (e) Ini menggeneralisasi tanpa menggunakan kata pembatas seperti 'sebagian/beberapa'."
+            },
+            {
+                level: "Menengah",
+                question: "Menanam tanaman organik semakin diminati karena tidak menggunakan bahan kimia dan lebih menyehatkan. Salah satu jenis tanaman organik yang banyak ditanam adalah tanaman X yang mengandung serat tinggi dan kaya akan antioksidan. Berdasarkan paparan tersebut, manakah simpulan yang PALING TEPAT?",
+                options: [
+                    "Hanya tanaman organik jenis X yang tidak menggunakan bahan kimia.",
+                    "Beberapa orang menyukai tanaman organik jenis X karena kaya nutrisi.",
+                    "Tanaman organik yang sehat pasti mengandung serat.",
+                    "Semua tanaman organik mengandung serat yang tinggi.",
+                    "Tanaman organik selain jenis X tidak kaya akan antioksidan."
+                ],
+                correctAnswer: 1, 
+                explanation: "Tanaman organik diminati karena sifatnya yang menyehatkan (kaya nutrisi). Karena tanaman X adalah salah satu jenis organik tersebut yang memiliki kandungan serat dan antioksidan (nutrisi), maka sangat logis orang menyukainya karena hal tersebut.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Semua tanaman organik bebas kimia, bukan 'Hanya' jenis X.<br>• (c) Kata 'Pasti mengandung serat' adalah generalisasi yang keliru.<br>• (d) Ini generalisasi kata 'Semua' padahal yang tinggi serat spesifik jenis X di teks.<br>• (e) Melampaui batas teks dengan mendiskreditkan jenis sayuran lain."
+            },
+            {
+                level: "Menengah",
+                question: "Ketika festival seni tradisional diadakan di Pulau ABC, jumlah wisatawan meningkat dibandingkan ketika kegiatan tersebut tidak dilakukan. Hal serupa terjadi ketika pameran lukisan diadakan di Pulau ABC. Namun, ketika Pulau ABC mengadakan perayaan adat daerah, jumlah wisatawan yang datang tidak mengalami peningkatan. Berdasarkan informasi di atas manakah dari pernyataan berikut yang PALING MUNGKIN BENAR?",
+                options: [
+                    "Meskipun pameran lukisan diadakan di pulau lain, jumlah kunjungan wisatawan ke Pulau ABC tetap meningkat.",
+                    "Jumlah wisatawan akan mengalami penurunan ketika tidak diadakan kegiatan pameran lukisan di Pulau ABC.",
+                    "Mengadakan festival seni tradisional atau pameran lukisan di pulau lain akan menurunkan jumlah wisatawan di Pulau ABC.",
+                    "Mengadakan perayaan adat meningkatkan jumlah wisatawan dibandingkan dengan tidak mengadakannya.",
+                    "Mengadakan festival seni tradisional atau pameran lukisan di Pulau ABC meningkatkan jumlah kunjungan wisatawan."
+                ],
+                correctAnswer: 4, 
+                explanation: "Pernyataan (e) adalah simpulan langsung yang paling tepat karena merangkum dua premis pertama dari teks: baik festival seni maupun pameran lukisan sama-sama terbukti secara kausal meningkatkan jumlah kunjungan wisatawan ke Pulau ABC.<br><br><i>Kenapa opsi lain salah?</i><br>• (a & c) Acara di 'pulau lain' tidak dibahas kaitannya dengan jumlah wisatawan Pulau ABC.<br>• (b) Jika tidak diadakan, jumlahnya bisa jadi konstan (kembali normal), bukan berarti otomatis grafiknya 'menurun'.<br>• (d) Bertentangan dengan teks karena perayaan adat dikatakan 'tidak mengalami peningkatan'."
+            },
+            {
+                level: "Menengah",
+                question: "Siswa X menjuarai olimpiade matematika berkat dukungan keluarga dan dorongan dalam dirinya. Adanya dorongan dalam diri terlihat dari pengurangan waktu bermain dan intensitas mengikuti bimbingan di luar kelas. Selain itu, dukungan keluarga menyebabkan siswa lebih percaya diri yang ditunjukkan oleh sikapnya yang tenang saat menghadapi lomba dan optimis saat mengikuti kejuaraan. Jika siswa X merasa optimis saat mengikuti kejuaraan, manakah kesimpulan di bawah ini yang PALING MUNGKIN BENAR?",
+                options: [
+                    "Keluarganya memberikan dukungan penuh kepada siswa tersebut.",
+                    "Siswa tersebut secara konsisten mengurangi waktu bermainnya.",
+                    "Siswa X memiliki dorongan yang sangat kuat untuk menjadi juara.",
+                    "Siswa tersebut mengikuti bimbingan belajar dengan konsentrasi yang tinggi.",
+                    "Siswa tersebut sering menjuarai perlombaan olimpiade matematika."
+                ],
+                correctAnswer: 0, 
+                explanation: "Teks menyatakan bahwa sikap 'optimis' dan tenang adalah indikator/wujud konkret dari adanya 'dukungan keluarga' (Dukungan Keluarga -> Percaya Diri -> Optimis). Oleh karena itu, jika ia merasa optimis, hal itu mencerminkan bahwa keluarganya memang memberikan dukungan.<br><br><i>Kenapa opsi lain salah?</i><br>• (b & c) Pengurangan bermain dan dorongan kuat itu bersumber dari faktor 'dorongan dalam diri', bukan berhubungan dengan dukungan keluarga maupun sikap optimis.<br>• (d) Konsentrasi belajar tinggi tidak disebutkan di dalam teks.<br>• (e) Menang sekali pada satu kejuaraan bukan jaminan bahwa ia 'sering' juara."
+            },
+            {
+                level: "Menengah",
+                question: "Seorang atlet lari ingin meningkatkan performa tubuhnya untuk menghadapi kompetisi tingkat nasional. Karena harus menjaga asupan gizi dengan anggaran yang terbatas, ia harus memilih antara mengonsumsi makanan tinggi protein atau mengonsumsi makanan tinggi karbohidrat. Jika memilih makanan tinggi protein, ia dapat menghasilkan otot yang lebih kuat. Namun, jika memilih makanan tinggi karbohidrat, ia akan memiliki lebih banyak energi untuk latihan dan mengikuti kompetisi. Berdasarkan bacaan di atas, manakah dari pernyataan berikut yang PALING TEPAT menggambarkan keputusan atlet lari tersebut?",
+                options: [
+                    "Jika memilih makanan tinggi protein, ia akan memiliki otot yang kuat maupun memiliki lebih banyak energi untuk latihan dan mengikuti kompetisi.",
+                    "Jika keduanya, ia akan memiliki otot yang kuat atau memiliki lebih banyak energi untuk latihan dan mengikuti kompetisi.",
+                    "Jika memilih salah satu jenis makanan, ia akan memiliki otot yang kuat atau memiliki lebih banyak energi untuk latihan dan mengikuti kompetisi.",
+                    "Jika memilih makanan tinggi karbohidrat, ia tidak akan memiliki otot yang kuat.",
+                    "Jika memilih salah satu jenis makanan, ia tidak akan memiliki otot yang kuat dan memiliki lebih banyak energi untuk latihan dan mengikuti kompetisi."
+                ],
+                correctAnswer: 2, 
+                explanation: "Karena atlet harus 'memilih antara' protein ATAU karbohidrat (salah satu akibat anggaran terbatas), maka ia hanya akan memanen salah satu dari kedua manfaat yang ditawarkan: otot kuat ATAU energi yang lebih banyak (disjungsi).<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kata 'Maupun' salah karena itu berarti ia mendapatkan keduanya, padahal ia hanya bisa memilih salah satu.<br>• (b) Premis melarang ia memilih keduanya (anggaran terbatas).<br>• (d) Kata 'tidak akan' memiliki otot sangat ekstrem, ia masih punya otot, hanya saja tidak menonjol/kuat.<br>• (e) Penggunaan logika kata hubung salah total."
+            },
+            {
+                level: "Menengah",
+                question: "Ketika Desa XYZ melakukan gotong royong, intensitas interaksi antarwarga meningkat dibandingkan ketika kegiatan tersebut tidak dilakukan. Hal serupa terjadi ketika Desa XYZ melakukan kegiatan olahraga bersama. Namun, ketika Desa XYZ mengadakan festival musik, intensitas interaksi antarwarganya tidak berbeda dengan ketika hal tersebut tidak dilakukan. Berdasarkan informasi di atas, manakah dari pernyataan berikut yang PALING MUNGKIN BENAR?",
+                options: [
+                    "Intensitas interaksi antarwarga di Desa XYZ akan menurun ketika kegiatan gotong royong tidak dilakukan.",
+                    "Kegiatan gotong royong atau olahraga bersama meningkatkan intensitas interaksi antarwarga Desa XYZ.",
+                    "Penyelenggaraan kegiatan festival musik di desa lain menurunkan intensitas interaksi antarwarga di Desa XYZ.",
+                    "Mengadakan festival musik meningkatkan intensitas interaksi antarwarga Desa XYZ dibandingkan ketika tidak dilakukan.",
+                    "Meskipun kegiatan olahraga bersama dilakukan di desa lain, intensitas interaksi warga Desa XYZ tetap meningkat."
+                ],
+                correctAnswer: 1, 
+                explanation: "Kesimpulan langsung yang paling benar dan bersumber pada dua premis positif di awal: Gotong royong dan Olahraga bersama sama-sama terbukti meningkatkan intensitas interaksi warga Desa XYZ.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Jika tidak gotong royong, tingkat interaksinya bisa saja konstan/normal, bukan berarti memburuk atau 'menurun'.<br>• (c & e) Variabel 'desa lain' tidak ada kaitannya dengan warga XYZ.<br>• (d) Bertentangan dengan teks karena festival musik dibilang 'tidak berbeda' efeknya."
+            },
+            {
+                level: "Menengah",
+                question: "Atlet X meraih juara nasional berkat dukungan pelatih yang berpengalaman dan motivasi berprestasi yang kuat. Motivasi yang kuat terlihat dari intensitas latihan yang rutin dan ketepatan waktu menghadiri latihan. Selain itu, faktor pengalaman pelatih menyebabkan atlet terjaga kebugarannya yang terlihat melalui daya tahan tubuh yang kuat dan berat badan yang terjaga. Jika Atlet X memiliki bentuk tubuh yang atletis, manakah simpulan di bawah ini yang PALING MUNGKIN BENAR?",
+                options: [
+                    "Atlet X melakukan latihan fisik secara rutin.",
+                    "Atlet X dibimbing oleh pelatih yang berpengalaman.",
+                    "Atlet X datang tepat waktu ketika mengikuti latihan.",
+                    "Atlet X baru saja meraih predikat juara nasional.",
+                    "Atlet X memiliki motivasi berprestasi yang tinggi."
+                ],
+                correctAnswer: 1, 
+                explanation: "Dari paragraf, atribut secara fisik (daya tahan kebugaran, berat badan, atau tubuh yang atletis) secara kausal dikaitkan sebagai dampak dari 'faktor pengalaman pelatih'. Oleh sebab itu, bentuk tubuh yang atletis menjadi tanda bahwa ia dibimbing oleh pelatih yang berpengalaman.<br><br><i>Kenapa opsi lain salah?</i><br>• (a, c, e) Latihan rutin dan tepat waktu itu dikaitkan oleh teks ke indikator 'motivasi yang kuat', bukan terhadap wujud bentuk tubuh.<br>• (d) Tubuh atletis dibentuk oleh waktu panjang, tak menjamin ia 'baru saja' merebut juaranya."
+            },
+            {
+                level: "Menengah",
+                question: "Desa MN dikenal dengan penghasil buah dan sayuran segar yang terletak di wilayah perbukitan. Sebagian besar penduduknya bekerja sebagai petani. Desa ini mengadakan pesta hasil bumi ketika warga berkumpul merayakannya dan pengunjung menikmati keindahan alam desa. Berdasarkan catatan, setidaknya petani di sana menikmati panen minimal dua kali dalam setahun. Berdasarkan paragraf di atas, manakah di bawah ini pernyataan yang PALING MUNGKIN BENAR mengenai Desa MN?",
+                options: [
+                    "Hasil panen buah di desa MN akan meningkat setiap musim panen.",
+                    "Jumlah hasil panen hasil bumi Desa MN lebih banyak daripada desa lain.",
+                    "Jika target panen tidak tercapai pesta hasil bumi di desa MN tidak diselenggarakan.",
+                    "Sebelum menjadi penghasil buah dan sayuran, Desa MN tidak memiliki banyak petani.",
+                    "Warga desa MN akan merayakan panen hasil bumi setiap tahun."
+                ],
+                correctAnswer: 4, 
+                explanation: "Teks menyatakan bahwa panen selalu dirayakan dengan pesta hasil bumi. Karena penduduk tersebut dipastikan bisa menikmati panen 'setidaknya/minimal' dua kali dalam setahun (selalu ada panen setiap tahunnya), logis menyimpulkan bahwa warga desa akan selalu merayakan pesta tersebut setiap tahun.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kata 'meningkat setiap musim' adalah asumsi tanpa bukti data.<br>• (b) Tidak ada perbandingan tonase volume dengan desa lainnya di teks.<br>• (c) Isu gagal 'target panen' tidak pernah disinggung.<br>• (d) Klaim mengenai kondisi desa di masa lalu (sejarah) terlalu mengada-ada."
+            },
+            {
+                level: "Menengah",
+                question: "Seorang guru dituntut untuk meningkatkan kompetensi mengajar. Karena waktu yang terbatas, dia harus memilih antara mengikuti pelatihan manajemen pendidikan atau mengikuti program guru inovatif. Jika mengikuti pelatihan manajemen pendidikan, ia bisa mengelola kurikulum sekolah. Jika mengikuti program guru inovatif, ia akan kreatif dalam mengajar. Berdasarkan bacaan di atas manakah dari pernyataan berikut yang PALING TEPAT menggambarkan keputusan guru tersebut?",
+                options: [
+                    "Jika mengikuti pelatihan manajemen pendidikan, ia dapat mengelola kurikulum sekolah maupun kreatif dalam mengajar.",
+                    "Jika mengikuti program guru inovatif, ia tidak bisa mengelola kurikulum di sekolah akademis.",
+                    "Jika memilih salah satu kegiatan, ia tidak bisa mengelola kurikulum sekolah dan tidak kreatif dalam mengajar.",
+                    "Jika mengikuti keduanya, ia dapat mengelola kurikulum sekolah atau kreatif dalam mengajar.",
+                    "Jika mengikuti salah satu kegiatan, ia dapat mengelola kurikulum sekolah atau kreatif dalam mengajar."
+                ],
+                correctAnswer: 4, 
+                explanation: "Guru tersebut memiliki keterbatasan waktu yang memaksanya 'memilih antara' dua program (kondisi disjungsi eksklusif). Jika ia mengikuti/memilih salah satu kegiatan, ia akan berhasil mendapatkan salah satu dampak positifnya saja: bisa mengelola kurikulum ATAU kreatif dalam mengajar.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kata 'maupun' salah karena berarti ia mendapatkan keduanya.<br>• (b) Kata 'sekolah akademis' tiba-tiba ditambahkan, yang mana di luar konteks teks.<br>• (c) Memilih salah satu berarti ia berhasil mendapatkannya, bukan malah gagal 'tidak bisa' dua-duanya.<br>• (d) Premis teks mengatakan waktunya terbatas, ia tak bisa ikut keduanya."
+            },
+            {
+                level: "Menengah",
+                question: "Ketika Budi mengonsumsi beras merah, kadar gula darahnya menurun dibandingkan ketika ia tidak mengonsumsinya. Hal serupa terjadi ketika Budi mengonsumsi kacang-kacangan. Namun, ketika Budi mengonsumsi beras putih, kadar gula darahnya tidak menurun dibandingkan ketika ia tidak mengonsumsinya. Berdasarkan informasi di atas, manakah dari pernyataan berikut yang PALING MUNGKIN BENAR?",
+                options: [
+                    "Mengonsumsi beras merah atau kacang-kacangan menyebabkan kadar gula darah Budi menurun.",
+                    "Kadar gula darah Budi akan mengalami peningkatan ketika ia tidak mengonsumsi kacang-kacangan.",
+                    "Mengonsumsi beras merah jika dikombinasikan dengan makanan lain menurunkan kadar gula darah Budi.",
+                    "Meski Budi mengonsumsi kacang-kacangan yang dicampur dengan makanan lain, kadar gulanya menurun.",
+                    "Mengonsumsi beras putih menurunkan kadar gula darah dibandingkan ketika mengonsumsi beras merah."
+                ],
+                correctAnswer: 0, 
+                explanation: "Di dalam teks, baik mengonsumsi beras merah maupun kacang-kacangan sama-sama terbukti memiliki efek menurunkan kadar gula darah (sedangkan beras putih terbukti tidak bisa). Pernyataan (a) adalah ringkasan yang paling akurat merepresentasikan fakta ini.<br><br><i>Kenapa opsi lain salah?</i><br>• (b) Jika ia tidak memakan kacang, bukan berarti langsung 'meningkat', bisa saja kadar gulanya normal/stabil.<br>• (c & d) Membawa masuk variabel asing berupa 'kombinasi makanan lain/dicampur' yang kebenarannya tidak bisa divalidasi dari teks.<br>• (e) Jelas-jelas beras putih dikatakan 'tidak menurun' (bisa menaik/konstan), sehingga klaim menurunkan itu salah."
+            },
+            {
+                level: "Menengah",
+                question: "Tim Negara X menjuarai badminton beregu berkat mental tanding yang tangguh dan adanya latihan ekstra. Adanya latihan ekstra tersebut terlihat dari penambahan durasi latihan dan adanya hukuman bagi yang melakukan kesalahan. Selain itu, kuatnya mental membuat pemain tahan terhadap tekanan yang terlihat dari minimnya kesalahan saat bertanding dan terlihat santai saat pertandingan. Jika tim Negara X terlihat minim melakukan kesalahan, manakah kesimpulan di bawah ini yang PALING MUNGKIN BENAR?",
+                options: [
+                    "Pemain melampiaskan hukuman yang diterima dengan bercanda.",
+                    "Target menjadi juara membuat mereka harus bertanding lebih santai.",
+                    "Pemain tim Negara X memiliki mental yang kuat saat pertandingan.",
+                    "Mereka mampu menunjukkan sikap yang santai pada saat pertandingan.",
+                    "Mereka mampu melepas ketegangan karena telah berlatih dengan ekstra."
+                ],
+                correctAnswer: 2, 
+                explanation: "Teks menyatakan bahwa 'minimnya kesalahan' serta sikap santai saat bertanding merupakan wujud visual dari tingginya ketahanan mental terhadap tekanan. Oleh karena itu, bukti tim tersebut minim melakukan kesalahan mengonfirmasi kesimpulan bahwa mereka memiliki mental yang kuat.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Tudingan melampiaskan dengan bercanda adalah asumsi imajinatif belaka.<br>• (b) Sikap santai adalah hasil dari tangguhnya mental pemain, bukan semata-mata diinstruksikan karena adanya 'target'.<br>• (d) Ini adalah fakta yang setara/sejajar posisinya dengan 'minim kesalahan', bukan merupakan suatu kesimpulan penyebabnya.<br>• (e) Ketegangan (mental) di teks berdiri sendiri, bukan efek langsung akibat dihukum latihan ekstra."
+            },
+            {
+                level: "Menengah",
+                question: "Desa MT yang terletak di tepi hutan terkenal dengan perburuan madu hutan alami yang telah menjadi tradisi turun-temurun. Lebah-lebah di sekitar desa menghasilkan madu berkualitas tinggi karena keanekaragaman flora hutan. Setiap musim panas, warga desa mengadakan obral madu untuk merayakan hasil berburu madu yang melimpah. Berdasarkan catatan, Desa MT mengadakan acara tersebut setidaknya dua kali dalam setahun. Berdasarkan paragraf di atas, manakah di bawah ini pernyataan yang PALING MUNGKIN BENAR mengenai Desa MT?",
+                options: [
+                    "Sudah menjadi tradisi warga Desa MT hanya bekerja sebagai pemburu madu hutan.",
+                    "Desa MT menjual madu yang lebih berkualitas dibandingkan desa lain.",
+                    "Warga Desa MT akan mengadakan obral madu pada tahun depan.",
+                    "Sebelum ada tradisi perburuan madu, Desa MT tidak merayakan acara obral madu.",
+                    "Hasil berburu madu hutan warga Desa MT akan terus meningkat setiap tahunnya."
+                ],
+                correctAnswer: 2, 
+                explanation: "Acara perayaan obral madu ini terbukti merupakan perayaan rutin yang selalu diselenggarakan (setidaknya dua kali) setiap tahun. Maka sangat logis untuk menyimpulkan bahwa warga desa akan kembali mengulang kebiasaan tersebut pada tahun-tahun depan.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kata 'hanya' bekerja menyangkal adanya ragam profesi lain tanpa ada data empiris di teks.<br>• (b) Keunggulan kualitas madunya hanya disebutkan tinggi, tidak dikomparasikan secara vertikal dengan desa lain.<br>• (d) Terlalu berasumsi urusan sejarah prasejarah desa.<br>• (e) Prediksi 'terus meningkat' merupakan klaim hiperbolik yang tidak didukung data stabilitas alam di teks."
+            },
+            {
+                level: "Menengah",
+                question: "Seorang pemilik gedung ingin memperbanyak koleksi bunga di sebuah taman bunga. Karena keterbatasan tenaga, pengelola harus memilih antara membeli bunga di toko tanaman atau menanam benih secara bertahap. Jika membeli bunga di toko tanaman, ia menghemat tenaga untuk memisah tanaman. Namun, jika menanam benih secara bertahap, ia memiliki tanaman yang sudah beradaptasi dengan lingkungan. Berdasarkan bacaan di atas, manakah dari pernyataan berikut ini yang PALING TEPAT menggambarkan keputusan pemilik gedung tersebut?",
+                options: [
+                    "Jika memilih salah satu pilihan, ia tidak menghemat tenaga untuk memisah tanaman dan tidak memiliki tanaman yang sudah beradaptasi dengan lingkungan.",
+                    "Jika memilih keduanya, ia dapat menghemat tenaga untuk memisah tanaman atau memiliki tanaman yang sudah beradaptasi dengan lingkungan.",
+                    "Jika memilih salah satu pilihan, ia dapat menghemat tenaga untuk memisah tanaman atau memiliki tanaman yang sudah beradaptasi dengan lingkungan.",
+                    "Jika membeli bunga di toko tanaman, ia menghemat tenaga untuk memisah tanaman maupun memiliki tanaman yang sudah beradaptasi dengan lingkungan.",
+                    "Jika menanam benih secara bertahap, ia tidak menghemat tenaga untuk memisah tanaman."
+                ],
+                correctAnswer: 2, 
+                explanation: "Permasalahan ini mensyaratkan keputusan disjungsi eksklusif (harus memilih antara A atau B). Jika ia mengikuti salah satu jalan (memilih A atau B), maka ia akan berhasil meraup salah satu dari dua keuntungan spesifik jalan tersebut: berhasil menghemat tenaga ATAU berhasil mendapatkan tanaman yang adaptif.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Logikanya cacat; ia memilih tentu agar 'mendapat' untung, bukan gagal di dua-duanya.<br>• (b) Premis keterbatasan tenaga melarang dia untuk rakus mencoba opsi 'memilih keduanya'.<br>• (d) Kata 'maupun' (mendapat keduanya) salah. Membeli di toko hanya menghemat tenaga, tapi tanaman itu belum tentu adaptif.<br>• (e) Strukturnya tidak cocok digunakan sebagai kesimpulan komprehensif atas persimpangan pilihan tersebut."
+            },
+            {
+                level: "Menengah",
+                question: "Taman bermain yang selalu ramai dihibahkan kepada warga setempat untuk dikelola guna menambah pemasukan bagi warga. Setelah dikelola selama satu tahun, jumlah pengunjung menurun dan banyak penjual makanan ringan yang tutup. Manakah pernyataan yang PALING MUNGKIN menjelaskan perbedaan kedua kondisi tersebut?",
+                options: [
+                    "Warga setempat tidak melakukan penggantian fasilitas bermain yang sudah rusak.",
+                    "Setelah dikelola warga, tidak dilakukan perbaikan layanan pada taman bermain.",
+                    "Taman bermain sering digunakan untuk kegiatan lain yang dapat merusak fasilitas.",
+                    "Pada awal warga mengelola taman tersebut, taman bermain dirawat secara berkala.",
+                    "Taman tersebut tidak pernah mendapatkan pengarahan dari dinas pariwisata setempat."
+                ],
+                correctAnswer: 0, 
+                explanation: "Perubahan tragis dari ramai menjadi sepi lalu banyak penjual bangkrut membutuhkan penjelasan yang logis berupa memburuknya daya tarik utama fisik taman tersebut. Alasan berupa 'fasilitas bermain yang rusak tidak diganti' oleh warga sangat konkret menjawab mengapa anak-anak (pengunjung) menjauhi tempat itu.<br><br><i>Kenapa opsi lain salah?</i><br>• (b) Kata 'layanan' cenderung terlampau abstrak, opsi (a) lebih teknis dan masuk akal untuk arena wahana bermain.<br>• (c) Asumsi digunakannya untuk kegiatan merusak lain tidak ada dalam klu premis.<br>• (d) Fakta masa awal tidak menjawab kenapa di tahun berikutnya merosot tajam.<br>• (e) Ketiadaan pendampingan dinas bukanlah sebab praktis langsung yang mengusir pengunjung."
+            },
+            {
+                level: "Menengah",
+                question: "Kondisi tanaman pada saat dibeli sangat subur dan indah untuk hiasan rumah. Setelah dipelihara selama dua bulan oleh kakak, tanaman tersebut daunnya sering rontok dan menguning. Manakah pernyataan berikut yang PALING MUNGKIN BENAR menjelaskan perbedaan kedua kondisi tersebut?",
+                options: [
+                    "Pada awal membeli tanaman tersebut, kakak rajin merawat dan memberikan pupuk.",
+                    "Kakak tidak mengganti tanah yang sudah kering pada tanaman tersebut.",
+                    "Tanaman sering diletakkan di halaman yang terkena sinar matahari langsung.",
+                    "Setelah dirawat kakak, tanaman tersebut jarang diberi pupuk yang dapat menyuburkan.",
+                    "Tanaman tersebut memerlukan aktivitas perawatan yang sulit dan membutuhkan perhatian."
+                ],
+                correctAnswer: 3, 
+                explanation: "Perubahan kondisi ekstrem tanaman dari indah mempesona menjadi berpenyakit (rontok/menguning) pada tangan sang kakak mengindikasikan kelalaian dalam asupan. Pernyataan (d) yaitu 'jarang diberi pupuk' adalah intervensi kelalaian paling teknis dan empiris yang mengakibatkan matinya/menguningnya tanaman.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Hal ini hanya menceritakan kondisi glorifikasi di awal beli, gagal menginvestigasi mengapa dua bulan setelahnya tanaman itu mati.<br>• (b & c) Isu tanah mengering atau paparan sinar tidak diperkenalkan sebagai pemicu dominan layu di koridor bacaan ini.<br>• (e) Menyalahkan tanaman dengan dalih perawatannya 'sulit' merupakan opini tak terukur yang tidak mendeskripsikan tindakan salah sang kakak."
+            },
+            {
+                level: "Menengah",
+                question: "Sebuah usaha cuci dan setrika pakaian pada awal dibuka memiliki pelanggan yang banyak. Setelah berjalan dan berganti pengelola, waktu penyelesaian cucian menjadi lebih lama serta pengemasan menjadi kurang rapi. Manakah pernyataan berikut yang PALING MUNGKIN menjelaskan perbedaan kedua kondisi tersebut?",
+                options: [
+                    "Pada awal dibuka, usaha cuci dan setrika pakaian tersebut banyak memberikan promosi.",
+                    "Usaha cuci dan setrika yang dikelola saat ini kurang memprioritaskan kepuasan pelanggan.",
+                    "Pemilik usaha tersebut masih menggunakan mesin cuci tipe lama yang sangat terbatas.",
+                    "Di bawah penanggung jawab baru, pengelolaan usaha cucian tidak dilakukan secara profesional.",
+                    "Usaha cuci dan setrika setelah dikelola oleh penanggung jawab baru memiliki banyak pesaing."
+                ],
+                correctAnswer: 3, 
+                explanation: "Terjadinya penurunan teknis yang sangat komprehensif di lapangan (waktu cuci menjadi lambat, hasil lipatan tak rapi) bertepatan dengan momen pergantian kepemimpinan. Diagnosis kausal yang paling mewakili adalah bahwa 'pengelolaan oleh penanggung jawab baru dilakukan tidak secara profesional' (merangkum skill kemasan + manajemen waktu hancur).<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Keberadaan promosi di masa lampau tidak memengaruhi rusaknya skill menyetrika karyawan masa kini.<br>• (b) Label 'kurang memprioritaskan' kalah presisi dibanding 'tidak profesional' yang meng-cover bobroknya operasional fisik.<br>• (c) Mesin cuci tidak ada kaitannya dengan bungkusan/pengemasan yang menjadi kurang rapi.<br>• (e) Rivalitas dengan kompetitor (pesaing) tidak akan memengaruhi lambatnya jam kerja mandiri staf."
+            },
+            {
+                level: "Menengah",
+                question: "Ahli Pendidikan 1 menyatakan bahwa Sekolah O memiliki kualitas sebagai sekolah alam yang lebih baik dibandingkan dengan Sekolah P. Ahli Pendidikan 2 menyatakan bahwa Sekolah P menggunakan lebih banyak waktunya untuk belajar teori di ruangan kelas. Fakta menyatakan bahwa Sekolah P mendapat penghargaan adiwiyata, yaitu sekolah yang mengintegrasikan lingkungan ke dalam sekolah. Manakah pernyataan yang PALING TEPAT berdasarkan fakta tersebut?",
+                options: [
+                    "Memperkuat pernyataan Ahli Pendidikan 1.",
+                    "Memperlemah pernyataan Ahli Pendidikan 1.",
+                    "Memperkuat pernyataan Ahli Pendidikan 2.",
+                    "Memperlemah pernyataan Ahli Pendidikan 2.",
+                    "Tidak relevan dengan pernyataan Ahli Pendidikan 1 dan Ahli Pendidikan 2."
+                ],
+                correctAnswer: 1, 
+                explanation: "Ahli Pendidikan 1 menyepelekan kapabilitas Sekolah P sebagai 'sekolah alam' dan mengunggulkan Sekolah O. Akan tetapi, temuan fakta independen mengatakan Sekolah P memenangkan penghargaan adiwiyata (integrasi alam terbaik secara de facto). Maka fakta monumen ini secara telak **memperlemah** ucapan Ahli Pendidikan 1.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Terbalik. Fakta ini meruntuhkan Ahli 1 karena P yang juara, bukan O.<br>• (c & d) Fokus sentral adiwiyata adalah tentang kepedulian alam, tidak bersentuhan langsung dengan opini Ahli 2 yang membicarakan jam porsi 'belajar teori di ruangan kelas'.<br>• (e) Fakta penghargaan alam ini 100% vital untuk menguji klaim status 'sekolah alam' dari Ahli 1."
+            },
+            {
+                level: "Menengah",
+                question: "Seorang remaja hendak membeli sepatu yang nyaman untuk berlari. Sepatu X cocok dengan kebutuhannya, tetapi harganya mahal. Sepatu Y kurang cocok, tetapi harganya murah. Pelari tersebut akhirnya membeli sepatu X untuk memenuhi kebutuhannya sambil menghindari lecet kaki saat dipakai di lapangan. Manakah yang PALING MEMPERKUAT keputusan remaja tersebut?",
+                options: [
+                    "Remaja tersebut sering berolahraga dengan menggunakan sepatu tersebut.",
+                    "Remaja tersebut memiliki tabungan yang cukup untuk membeli sepatu.",
+                    "Kenyamanan sepatu bukan pertimbangan penting untuk berlari jarak jauh.",
+                    "Sepatu X banyak digunakan oleh para pelari jarak jauh profesional.",
+                    "Sepatu Y memiliki model yang menarik sehingga banyak dipakai remaja."
+                ],
+                correctAnswer: 0, 
+                explanation: "Remaja tersebut rela mengeluarkan uang dalam jumlah besar (mahal) untuk sebuah proteksi krusial: menghindari risiko lecet di kaki (sepatu X). Keputusan menggelontorkan dana mewah ini akan menjadi sangat rasional serta kokoh apabila **intensitas pakainya tinggi**, yaitu remaja tersebut memang 'sering' berolahraga menggunakan sepatu itu.<br><br><i>Kenapa opsi lain salah?</i><br>• (b) Kecukupan tabungan hanya syarat teknis kemampuan beli, bukan argumen yang melegitimasi *mengapa* alasan keselamatan lecet itu krusial.<br>• (c) Bertentangan dengan logikanya karena dia memprioritaskan kenyamanan perlindungan fisik.<br>• (d) Popularitas di mata pelari profesional lain tidak mengatasi argumen sentral kebutuhan menghindari gesekan perih di kakinya sendiri.<br>• (e) Tentu malah memperkuat saingannya (Y)."
+            },
+            {
+                level: "Menengah",
+                question: "Kualitas suara gitar dinilai sebagai faktor yang paling dibutuhkan untuk mendukung keberhasilan pemusik saat di panggung. Peneliti berpendapat bahwa suara gitar merek X kurang jernih dibandingkan merek Y. Manakah pernyataan di bawah ini yang PALING MEMPERLEMAH pendapat peneliti tersebut?",
+                options: [
+                    "Gitar merek Y sering dipakai oleh pemusik konser-konser besar.",
+                    "Gitar merek X lebih jarang digunakan pemusik profesional.",
+                    "Gitar merek Y sudah terkenal kualitasnya di kalangan pemusik.",
+                    "Kualitas lagu ditentukan oleh kreativitas pemusik.",
+                    "Gitar merek X dibuat dari bahan pilihan yang berkualitas."
+                ],
+                correctAnswer: 4, 
+                explanation: "Hipotesis peneliti menyerang langsung kualitas output akustik (suara gitar X kurang jernih). Jika ada pernyataan tandingan yang menggaransi secara material bahwa 'Gitar merek X dibuat dari material bahan pilihan yang sangat berkualitas tinggi', hal itu tentu meragukan dan secara efektif **memperlemah** klaim keburukan di awal.<br><br><i>Kenapa opsi lain salah?</i><br>• (a, b, c) Justru opsi ini saling bahu membahu sepakat dengan peneliti (memperkuat) dalam menjatuhkan gitar X dan memuja gitar Y.<br>• (d) Menyeret isu kreativitas pemusik itu menggeser goalpost perdebatan, karena intinya adalah komparasi kualitas gelombang suara kedua alat, bukan pencipta lagunya."
+            },
+            {
+                level: "Menengah",
+                question: "Manajer Keuangan PT X mengungkapkan bahwa tingkat pembelian bahan baku mengalami kenaikan yang berarti dalam dua semester ini. Hal ini disebabkan PT X berhasil menjalankan program promosi di akhir tahun. Manakah pernyataan berikut yang jika benar akan MEMPERKUAT pernyataan Manajer Keuangan PT X?",
+                options: [
+                    "Jumlah peserta program promosi di akhir tahun belakangan ini lebih banyak.",
+                    "Perusahaan-perusahaan lain tidak menjalankan program promosi di akhir tahun.",
+                    "Tidak semua pelanggan memanfaatkan program promosi di akhir tahun.",
+                    "Sejak dulu, pelanggan tertarik mengikuti program promosi di akhir tahun.",
+                    "Program promosi di akhir tahun fokus pada penjualan produk baru."
+                ],
+                correctAnswer: 0, 
+                explanation: "Argumen sang Manajer berbunyi: Ledakan pembelian bahan baku hulu terjadi semata-mata karena meledaknya peminat dari kesuksesan promosi di hilir. Opsi (a) yang menyatakan bukti di lapangan bahwa 'jumlah peminat peserta promosi belakangan ini menembus jumlah yang lebih besar' menjadi validasi mutlak yang memperkokoh rantai argumennya.<br><br><i>Kenapa opsi lain salah?</i><br>• (b) Strategi kompetitor eksternal tak punya kaitan sebab akibat dengan PT X.<br>• (c) Frasa 'tidak semua' justru membawa pesimisme yang berisiko memperlemah klaim masifnya efektivitas kampanye.<br>• (d) Minat dari 'sejak dulu' gagal merasionalkan kenapa lonjakan bahan baku puncaknya harus terjadi spesifik di 'dua semester ini' saja.<br>• (e) Opsi fokus pemasaran produk baru tidak membuktikan besaran volume animo publiknya."
+            },
+            {
+                level: "Menengah",
+                question: "Ahli 1 menyatakan bahwa kualitas pelayanan medis di Negara X lebih baik dibandingkan dengan negara Y. Ahli 2 menyatakan bahwa Negara Y kurang menekankan promosi kesehatan pada masyarakat. Fakta menyatakan bahwa banyak rumah sakit dengan akreditasi A di Negara Y dibandingkan Negara X. Manakah pernyataan PALING TEPAT berdasarkan fakta tersebut?",
+                options: [
+                    "Memperkuat pernyataan Ahli 1.",
+                    "Memperlemah pernyataan Ahli 1.",
+                    "Memperkuat pernyataan Ahli 2.",
+                    "Memperlemah pernyataan Ahli 2.",
+                    "Tidak relevan dengan pernyataan Ahli 1 dan Ahli 2."
+                ],
+                correctAnswer: 1, 
+                explanation: "Ahli 1 membanggakan hegemoni pelayanan medis Negara X mengalahkan Y. Akan tetapi, Fakta di lapangan menunjukkan sebaran Rumah Sakit level Akreditasi A yang jauh lebih menjamur justru bercokol di Negara Y. Fakta monumen kualitas infrastruktur ini jelas menampar dan mutlak **memperlemah** opini Ahli 1.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Justru berkebalikan seratus delapan puluh derajat.<br>• (c & d) RS Akreditasi A berbicara dalam wacana 'pelayanan kuratif/fasilitas medis', bukan menjadi representator indikator urusan 'promosi atau kampanye preventif kesehatan masyarakat' yang diocehkan oleh Ahli 2."
+            },
+            {
+                level: "Menengah",
+                question: "Bapak A sedang mempertimbangkan membeli kursi tamu merek X yang nyaman, tetapi tidak dapat menahan berat yang berlebihan. Ia juga mempertimbangkan membeli kursi tamu merek Y, yang kurang nyaman, namun kuat menahan beban berlebihan. Ia memutuskan membeli kursi tamu merek Y sekaligus menghindari kerusakan ketika diduduki. Manakah yang PALING MEMPERKUAT keputusan Bapak A?",
+                options: [
+                    "Bapak A menyiapkan anggaran yang cukup besar untuk membeli kursi tamu.",
+                    "Kursi tamu merek X sering dipakai untuk mendukung berbagai keperluan.",
+                    "Kursi tamu merek Y kurang laris di pasaran karena kurang nyaman dipakai.",
+                    "Bapak A ingin kursinya dapat diduduki beberapa orang sekaligus.",
+                    "Tidak banyak toko yang menjual kursi tamu merek X dalam jumlah yang banyak."
+                ],
+                correctAnswer: 3, 
+                explanation: "Bapak A memilih menoleransi ketidaknyamanan bantalan demi sebuah daya tahan kokoh menahan gempuran berat. Keputusan menukar kenyamanan dengan *strength* ini akan terdengar sangat logis dan kuat apabila sedari awal misinya memang mencari bangku yang harus tangguh (yakni direncanakan dapat diduduki banyak orang sekaligus tanpa patah).<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Keuangan tak memiliki relasi teknis dengan keharusan mencari daya tahan kursi.<br>• (c) Ini malah bikin sangsi dan memperlemah logikanya beli barang yang tidak populer di pasaran.<br>• (e) Minimnya ketersediaan toko penjual merek pesaing tidak memperkuat rasionalisasi fungsional beban si pembeli."
+            },
+            {
+                level: "Menengah",
+                question: "Kualitas baterai adalah faktor yang mendukung kemampuan mobil listrik untuk dipakai dalam perjalanan jarak jauh. Pengamat menjelaskan bahwa baterai merek P lebih cepat aus dibandingkan dengan baterai merek Q. Manakah pernyataan di bawah ini yang PALING MEMPERLEMAH pendapat pengamat tersebut?",
+                options: [
+                    "Baterai merek Q dipakai mobil para pengusaha.",
+                    "Baterai merek P jarang direkomendasikan oleh pengguna mobil listrik.",
+                    "Baterai merek Q sudah dikenal kualitasnya di kalangan pecinta mobil listrik.",
+                    "Mobil listrik menggunakan teknologi ramah lingkungan.",
+                    "Baterai merek P dibuat dari bahan berkualitas."
+                ],
+                correctAnswer: 4, 
+                explanation: "Pengamat menuduh baterai P bermutu rendah (cepat aus). Munculnya argumen tangkisan yang bersaksi bahwa 'baterai P sejatinya diproduksi dari serapan material bahan yang berkualitas' memicu keraguan validitas keburukannya, sehingga opini pengamat tersebut menjadi **diperlemah**.<br><br><i>Kenapa opsi lain salah?</i><br>• (a, b, c) Seluruh opsi ini menjadi koalisi argumen yang memperkokoh klaim bahwa Q memang superior dan P memang rongsok.<br>• (d) Membawa obrolan amdal (ramah lingkungan) itu keluar konteks dan tidak menantang isu usia mekanis baterai."
+            },
+            {
+                level: "Menengah",
+                question: "Kepala desa X mengatakan bahwa tingkat kekurangan gizi di desa X Mengalami penurunan bertahap dalam satu tahun terakhir. Hal ini karena kader Posyandu berhasil menjalankan program edukasi tentang makanan bergizi kepada ibu-ibu di desa tersebut. Manakah pernyataan berikut, yang jika benar, akan MEMPERKUAT pernyataan Kepala Desa X?",
+                options: [
+                    "Desa lainnya tidak menjalankan program edukasi tentang makanan bergizi.",
+                    "Sejak dulu ibu-ibu di Desa X cenderung menerapkan program edukasi tentang makanan bergizi.",
+                    "Tidak semua ibu-ibu di Desa X menerapkan program edukasi tentang makanan bergizi.",
+                    "Jumlah ibu-ibu yang mengikuti program edukasi tentang makanan bergizi lebih banyak belakangan ini.",
+                    "Program edukasi tentang makanan bergizi lebih fokus pada pengentasan kemiskinan."
+                ],
+                correctAnswer: 3, 
+                explanation: "Klaim Kades meyakini gizi anak-anak membaik berkat kesuksesan kampanye edukasi Posyandu. Berita di lapangan berupa 'jumlah partisipan ibu-ibu akhir-akhir ini membeludak lebih banyak' membuktikan bahwa serbuan program Posyandu itu benar-benar masif diaplikasikan warga, yang terang benderang **memperkuat** rantai logikanya.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kealpaan desa tetangga tak berimbas pada urusan internal Desa X.<br>• (b) Jika sedari dulu diterapkan, gagal memberikan justifikasi misteri mengapa kurvanya baru menukik tajam menurun di 'satu tahun terakhir'.<br>• (c) Pemilihan kata 'tidak semua' memperlemah nilai keberhasilan kolektifnya.<br>• (e) Fokus misi ke kemiskinan melenceng terlampau jauh dari fokus biologis nutrisi dan gizi."
+            },
+            {
+                level: "Menengah",
+                question: "Pakar 1 menyatakan bahwa kualitas pendidikan Universitas X lebih maju dari Universitas Y. Pakar 2 menyatakan bahwa Universitas X tidak memberikan insentif yang layak bagi dosen dan penelitinya. Sementara itu menurut data organisasi pendidikan dunia, lebih banyak lulusan Universitas X memiliki karier yang sukses dibandingkan Universitas Y. Manakah pernyataan yang PALING TEPAT mengenai data dari organisasi pendidikan tersebut?",
+                options: [
+                    "Memperkuat pernyataan Pakar 1.",
+                    "Memperlemah pernyataan Pakar 1.",
+                    "Memperkuat pernyataan Pakar 2.",
+                    "Memperlemah pernyataan Pakar 2.",
+                    "Tidak relevan dengan pernyataan Pakar 1 dan Pakar 2."
+                ],
+                correctAnswer: 0, 
+                explanation: "Pakar 1 mendaulat Universitas X sebagai institusi bermutu terbaik. Fakta data rilis dari organisasi tingkat dunia menancapkan bukti akhir riil: keluaran alumni Universitas X kariernya membentur langit mengalahkan Y. Fakta kesuksesan hasil tempanya ini sah mengkonfirmasi dan **memperkuat** kebenaran pidato Pakar 1.<br><br><i>Kenapa opsi lain salah?</i><br>• (b) Berkebalikan dengan fakta kemajuan mutu.<br>• (c & d) Indeks kesuksesan karier anak didik mewakili parameter 'kualitas pendidikan', bukan variabel yang menjawab polemik administratif finansial seperti 'gaji/insentif bagi dosen' yang dibawa oleh Pakar 2."
+            },
+            {
+                level: "Menengah",
+                question: "Pedagang X mempertimbangkan untuk membuka kios baru. Potensi pembeli di lokasi A sangat besar, tetapi banyak saingan. Potensi pembeli di lokasi B rendah, namun tidak ada saingan di sana. Pedagang X akhirnya memutuskan membuka kios di lokasi B sambil menghindari tidak terpakainya modal yang dimiliki. Manakah yang PALING MEMPERKUAT keputusan pedagang tersebut?",
+                options: [
+                    "Pedagang X ingin memaksimalkan penggunaan modalnya.",
+                    "Pedagang X memiliki modal dan jaringan yang luas.",
+                    "Membuka kios di lokasi A akan menghasilkan keuntungan yang besar.",
+                    "Membuka kios di lokasi B akan didukung oleh warga setempat.",
+                    "Pembukaan kios di lokasi A memerlukan perizinan yang ketat."
+                ],
+                correctAnswer: 0, 
+                explanation: "Motivator dasar di teks kenapa pedagang itu melempar dadunya ke Lokasi B adalah murni untuk 'menghindari nganggur/tidak terpakainya modal'. Ia cuma tidak ingin uangnya beku mati. Maka, opsi (a) yang menyatakan dia berniat gigih 'ingin memaksimalkan perputaran uang/modal' paling koheren untuk memperkuat jiwa dan raga keputusannya tersebut.<br><br><i>Kenapa opsi lain salah?</i><br>• (b) Jaringan mafia/kenalan tak menjawab soal uang beku nganggur.<br>• (c) Malah membuatnya terlihat tolol secara finansial (menyesal tidak ke A).<br>• (e) Isu red-tape perizinan adalah friksi politis, bukan motivasi dasar 'modal' dari manusianya."
+            },
+            {
+                level: "Menengah",
+                question: "Kemampuan penyelam di dalam lautan memengaruhi keberhasilan penyelam dalam menghemat pemakaian oksigen. Supervisor menjelaskan bahwa penyelam A lebih cepat menghabiskan oksigen dibandingkan penyelam B. Manakah pernyataan di bawah ini yang PALING MEMPERLEMAH pendapat supervisor tersebut?",
+                options: [
+                    "Penyelam B memiliki sertifikasi sebagai instruktur penyelam.",
+                    "Penyelam A belum pernah menyelam di perairan terbuka.",
+                    "Penyelam B lebih sering menyukai menyelam di dasar laut.",
+                    "Tabung oksigen yang dipakai penyelam B memiliki kapasitas besar.",
+                    "Penyelam A berhasil menyelam dengan baik di berbagai kondisi."
+                ],
+                correctAnswer: 3, 
+                explanation: "Supervisor meyakinkan kita bahwa borosnya oksigen A bersumber dari 'kemampuan/skill' menyelam. Namun andai terungkap fakta skandal bahwa perlengkapan milik B ternyata ukuran dimensinya raksasa (kapasitas besar), maka penghematan itu murni karena curang faktor volume alat, bukan kepiawaian napasnya! Fakta curang tabung ini telak **memperlemah** teori skill sang supervisor.<br><br><i>Kenapa opsi lain salah?</i><br>• (a & b) Keduanya membela hipotesis supervisor; pantas A boros soalnya amatiran, pantas B hemat soalnya mahaguru instruktur.<br>• (e) Keberhasilan umum ini tidak membidik maupun melunturkan spesifikasi durasi pernapasannya."
+            },
+            {
+                level: "Menengah",
+                question: "Komandan Sekuriti PT X mengatakan bahwa keamanan di PT X mengalami peningkatan secara signifikan dalam satu tahun belakangan ini. Hal tersebut disebabkan perusahaan telah membangun posko sekuriti tambahan. Manakah pernyataan berikut, yang jika benar, akan MEMPERKUAT pernyataan Komandan Sekuriti PT X?",
+                options: [
+                    "Perusahaan lain memasang CCTV untuk meningkatkan keamanan.",
+                    "Program PT X berpusat pada kesejahteraan sekuriti.",
+                    "Tidak semua perusahaan membangun posko tambahan.",
+                    "Sejak dulu, sekuriti PT X merencanakan pembangunan posko tambahan.",
+                    "Belakangan ini, jumlah posko sekuriti yang ada lebih banyak."
+                ],
+                correctAnswer: 4, 
+                explanation: "Klaim Komandan menduga jaminan keamanan perusahaan melesat tinggi berkat investasi semen dan bata proyek penambahan gardu posko baru. Bukti fisik mutlak 'Belakangan ini posko sekuriti di lapangan yang tampak mata memang semakin banyak secara jumlah' mengesahkan kebenaran intervensi infra tersebut, dan **memperkuat** kejatidiri klaim perlindungannya.<br><br><i>Kenapa opsi lain salah?</i><br>• (a & c) Nasib kompetitor sebelah rumah tak punya andil mendikte keamanan wilayah otonomi PT X.<br>• (b) Program suntikan kesejahteraan (gaji) karyawan tak linear ekuivalennya dengan program arsitektur gedung.<br>• (d) Sekadar asyik di tahap 'wacana perencanaan' bertahun-tahun tidak menjamin realisasi terbangunnya pos fisik tersebut."
+            },
+
+            // --- TINGKAT SULIT ---
+            {
+                level: "Sulit",
+                question: "Warga remaja perkotaan mulai menyukai mengenakan pakaian unik dengan warna-warna yang kontras dan berkilau. Banyak di antara mereka yang mengenakannya untuk sekadar berjalan-jalan di pusat perbelanjaan. Para pengamat melihat bahwa hal tersebut memengaruhi perkembangan bisnis dunia fesyen. Berdasarkan tulisan di atas, manakah yang PALING MUNGKIN mendasari argumen pengamat?",
+                options: [
+                    "Remaja kota menyalurkan ekspresinya melalui pakaian yang dikenakan.",
+                    "Pakaian dapat menjadi media peningkatan pengakuan terhadap remaja.",
+                    "Kegiatan remaja ibu kota tidak hanya dilakukan di pusat perbelanjaan.",
+                    "Para pengusaha di bidang fesyen mengamati kreasi pakaian remaja kota.",
+                    "Banyak toko yang menjual pakaian-pakaian unik khusus untuk remaja."
+                ],
+                correctAnswer: 4, 
+                explanation: "Pengamat menghubungkan fenomena ke 'perkembangan bisnis dunia fesyen'. Tesis berbau industri ini menuntut manifestasi bukti perputaran uang. Opsi (e) 'semakin banyaknya toko yang bermunculan menjual pakaian tersebut' adalah wujud realitas komersial paling gamblang bahwa mesin uang (bisnis fesyen) itu ikut merespons fenomena tersebut.<br><br><i>Kenapa opsi lain salah?</i><br>• (a & b) Terlampau tenggelam dalam ranah analisis sosial-psikologis kejiwaan ekspresi, abai menyentuh dampaknya pada pundi perekonomian (bisnis).<br>• (d) Aktivitas pengusaha yang sekadar diam melipat tangan 'mengamati' tak menghasilkan omzet dagang yang dapat dicatat."
+            },
+            {
+                level: "Sulit",
+                question: "Memakai jaket tebal di kala Matahari sedang terik banyak dilakukan oleh remaja. Banyak dari mereka yang berjalan-jalan di pusat perbelanjaan menggunakan jaket tebal. Para pengamat melihat bahwa kebiasaan tersebut dipengaruhi oleh gaya berbusana para influencer muda. Berdasarkan tulisan di atas, manakah yang PALING MUNGKIN mendasari argumen pengamat?",
+                options: [
+                    "Remaja mengekspresikan kreativitas mereka dengan berbagai cara.",
+                    "Memakai jaket tebal dilakukan untuk menarik perhatian di pusat perbelanjaan.",
+                    "Remaja terpengaruh apa yang dilakukan oleh teman-teman sebayanya.",
+                    "Remaja ingin mencari pakaian yang menurut mereka nyaman dipakai.",
+                    "Pusat perbelanjaan menjadi wadah bagi mereka untuk mengekspresikan diri."
+                ],
+                correctAnswer: 2, 
+                explanation: "Asumsi sang pengamat berakar dalam menuduh bahwa kebiasaan konyol menyiksa fisik (jaket tebal bersuhu ekstrem saat siang bolong) merupakan efek samping buta meniru 'influencer'. Fondasi sosiologis yang memayungi argumen ini adalah hipotesis bahwa kaum remaja itu teramat gampang 'terpengaruh' / latah memfotokopi figur lingkungan/panutan generasinya.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kreativitas menuntut orisinalitas jati diri, sedangkan kelakuan fenomena ini adalah imitasi massal gaya influencer.<br>• (d) Melanggar rasionalitas biologis: dibalut parka tebal saat matahari membakar kulit mustahil menaikkan metrik 'kenyamanan' tubuh."
+            },
+            {
+                level: "Sulit",
+                question: "Meminum kopi kini menjadi aktivitas kaum muda sebagai kegiatan untuk bersosialisasi dan menikmati waktu santai. Banyak di antara pecinta kopi yang menjadikan kegiatan ini sebagai cara untuk membangun sebuah komunitas. Para pengamat menjelaskan bahwa kopi yang diminum seseorang dapat menunjukkan status sosial mereka. Berdasarkan tulisan di atas, manakah yang PALING MUNGKIN mendasari argumen pengamat?",
+                options: [
+                    "Kaum muda membutuhkan komunitas bersosialisasi.",
+                    "Meminum kopi bukan sekedar kegiatan waktu santai.",
+                    "Meminum kopi sering dilakukan secara berkelompok.",
+                    "Meminum kopi dapat menunjukkan gaya hidup.",
+                    "Munculnya berbagai kafe yang menyediakan kopi."
+                ],
+                correctAnswer: 3, 
+                explanation: "Kalimat sakti sang pengamat yang mengaitkan minuman hitam itu ke 'status sosial' lahir secara tak langsung dari transisi fungsi kopi di peradaban urban. Sang pengamat percaya bahwa meminumnya bukan lagi semata pelepasan hausnya tenggorokan, tetapi ia menjelma instrumen valid yang mengejawantahkan 'gaya hidup/lifestyle' representasi strata peminumnya.<br><br><i>Kenapa opsi lain salah?</i><br>• (a & c) Keriuhan sekadar berkumpul tak serta merta mempromosikan kenaikan harkat martabat kekayaan (status sosial).<br>• (e) Entitas kafe tak ubahnya hanya serpihan bangunan gedung, bukan entitas sosiologis manusianya."
+            },
+            {
+                level: "Sulit",
+                question: "Untuk bisa menjadi partisipan di konferensi ilmiah tentang anak berkebutuhan khusus, peserta harus mengirimkan abstrak kerja ilmiahnya. Karyanya tersebut belum pernah dipublikasikan dalam media apapun. Salah satu karya ilmiah Dosen X dipublikasikan dalam jurnal nasional milik Universitas Y. Kesimpulannya, Dosen X pernah menjadi partisipan dalam konferensi ilmiah tentang anak berkebutuhan khusus. Manakah pernyataan berikut yang menggambarkan kualitas kesimpulan tersebut?",
+                options: [
+                    "Kesimpulan tidak relevan dengan informasi yang diberikan.",
+                    "Kesimpulan tersebut memiliki kemungkinan salah.",
+                    "Kesimpulan tersebut dapat dipastikan benar.",
+                    "Kesimpulan tersebut memiliki kemungkinan benar.",
+                    "Kesimpulan tersebut dapat dipastikan salah."
+                ],
+                correctAnswer: 1, 
+                explanation: "Hukum konferensinya adalah jurnal yang dipertandingkan mutlak HARAM pernah tayang/publikasi. Dakwaan mencatat: 'Salah satu' cetakan karya Dosen X kedapatan merumput di jurnal Universitas. Namun karena dosa itu terbatas pada kata sandang 'salah satu' karyanya, sangat mungkin dosen ini memenangkan tiket konferensi mempergunakan cadangan manuskrip karyanya yang lain (yang kebetulan belum diunggah ke publik). Maka vonis bahwa ia pasti jadi partisipan itu tidaklah saklek seratus persen, melainkan cacat probabilistik atau **memiliki kemungkinan salah** yang menganga.<br><br><i>Kenapa bukan dipastikan salah?</i><br>Sebab celah frasa 'salah satu' menjadi dewa penyelamat bahwa rekam jejak koleksi sisa jurnal dosen itu belum terstempel haram."
+            },
+            {
+                level: "Sulit",
+                question: "Untuk bisa mengikuti kompetisi pembuatan konten digital di media Z, peserta harus membuat konten yang bertema edukatif. Selain itu, konten tersebut harus menggunakan animasi. Salah satu karya kreator konten X menggunakan tokoh kartun yang disukai anak-anak. Kesimpulannya kreator konten X pernah mengikuti kompetisi pembuatan konten digital di media Z. Manakah pernyataan berikut yang menggambarkan kualitas kesimpulan tersebut?",
+                options: [
+                    "Kesimpulan tersebut dapat dipastikan benar.",
+                    "Kesimpulan tersebut memiliki kemungkinan benar.",
+                    "Kesimpulan tersebut dapat dipastikan salah.",
+                    "Kesimpulan tersebut memiliki kemungkinan salah.",
+                    "Kesimpulan tidak relevan dengan informasi yang diberikan."
+                ],
+                correctAnswer: 3, 
+                explanation: "Beban moral syaratnya ada dua pasang: Wajib edukatif DAN wajib animasi. Karya X terbukti centang di syarat dua (pakai animasi tokoh kartun). Nahas, rekam bukti tidak mengonfirmasi apakah kartun anak tersebut mendidik (edukatif) atau malah merusak otak anak. Apalagi fakta terpenting: walau andai syaratnya komplit dicentang, tak ada hukum bahwa X PASTI MENDAFTARKAN DIRI ke arena lomba Z itu. Makanya klaim gegabah dia pasti partisipan itu **memiliki kemungkinan salah** besar.<br><br><i>Kenapa bukan dipastikan salah?</i><br>Sebab kita tidak menampik kemungkinan bahwa diam-diam kartunnya memang mendidik dan diam-diam ia mungkin mendaftar, maka posisinya terapung di abu-abu."
+            },
+            {
+                level: "Sulit",
+                question: "Untuk bisa membuka usaha penyewaan lapangan futsal di sebuah kota, pengusaha harus mendapatkan izin dari kelurahan. Pengusaha penyewaan di kampung tersebut tidak boleh membuka usahanya lebih dari jam 10 malam. Pengusaha X selalu membuka tempat penyewaan lapangan futsal sampai jam 12 malam. Kesimpulannya, Pengusaha X tidak pernah membuka usahanya di kota tersebut. Manakah pernyataan berikut yang menggambarkan kualitas kesimpulan tersebut?",
+                options: [
+                    "Kesimpulan tersebut dapat dipastikan benar.",
+                    "Kesimpulan tidak relevan dengan informasi yang diberikan.",
+                    "Kesimpulan tersebut memiliki kemungkinan benar.",
+                    "Kesimpulan tersebut dapat dipastikan salah.",
+                    "Kesimpulan tersebut memiliki kemungkinan salah."
+                ],
+                correctAnswer: 2, 
+                explanation: "Aturan larangan buka di atas jam 10 malam hanya disebutkan berlaku untuk 'kampung tersebut'. Karena Pengusaha X buka sampai jam 12 malam, dia pasti tidak beroperasi di kampung itu. Lalu, kesimpulannya menebak bahwa X tidak membuka usaha di 'kota' tersebut secara keseluruhan.<br><br>Kesimpulan ini **memiliki kemungkinan benar**. Kenapa? Karena bisa saja X memang membuka usahanya di kota lain. Namun, kesimpulan ini tidak bisa disebut 'pasti benar' karena masih ada peluang bahwa X beroperasi di kelurahan/kampung lain yang aturannya lebih bebas, namun masih berada di dalam kota yang sama.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) <b>Pasti benar:</b> Salah, karena kita tidak tahu aturan di kampung lain dalam kota tersebut (X masih bisa saja buka di sana).<br>• (d) <b>Pasti salah:</b> Salah, karena kita juga tidak punya bukti pasti bahwa X memang beroperasi di kota itu.<br>• (e) <b>Kemungkinan salah:</b> Mengingat X terbukti melanggar aturan sampel di kota itu, tebakan bahwa ia tidak beroperasi di kota tersebut menjadi suatu probabilitas yang logis dan 'mungkin saja benar' terjadi."
+            },
+            {
+                level: "Sulit",
+                question: "Sejak dahulu, masyarakat Desa XY melestarikan tradisi tarian ritual sakral yang mengandung nilai-nilai sosial yang tinggi untuk menyatukan masyarakat desa. Seperti halnya api unggun yang menghangatkan dan menyatukan orang-orang di malam yang dingin, tarian itu menjadi simbol keakraban dan kebersamaan masyarakat sehingga mempererat ikatan antargenerasi. Jika persatuan masyarakat memudar, rasa memiliki terhadap tradisi Desa XY akan berkurang dan kemungkinan konflik antarwarga akan meningkat. Berdasarkan paragraf tersebut, jika tarian ritual disamakan dengan api unggun, manakah di bawah ini simpulan yang PALING MUNGKIN BENAR?",
+                options: [
+                    "Tradisi api unggun yang tidak dilestarikan menurunkan rasa memiliki terhadap tradisi Desa XY.",
+                    "Jika tradisi tarian ritual sakral dilestarikan, konflik antarwarga dapat dicegah.",
+                    "Tingginya konflik antarwarga desa ditandai dengan seringnya terjadi ritual diadakan.",
+                    "Ikatan antargenerasi tidak akrab hanya jika tradisi tarian ritual tidak dilestarikan.",
+                    "Tradisi tarian ritual sakral seperti api unggun yang menyatukan masyarakat desa."
+                ],
+                correctAnswer: 1, 
+                explanation: "Intisari majasnya begini: Tarian ritual (berperan bak Api Unggun) merekatkan serat-serat persatuan sosial. Teks meramalkan laknat jika persatuan itu pudar, maka sumbu pertumpahan darah (konflik) meledak. Silogisme membalikkannya secara positif: andaikan obor tradisi tarian ini tetap abadi terus dipelihara, benteng persatuan warga tidak akan pernah berlubang, dan meletusnya perang konflik itu niscaya bisa direm/dicegah secara sistematis.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Terjerumus memakan majas mentah-mentah. Objek 'api unggun' tak pernah jadi tradisi asli warganya.<br>• (d) Kata laknat 'hanya jika' mengebiri probabilitas fenomena sosial kompleks lain dengan congkak."
+            },
+            {
+                level: "Sulit",
+                question: "Dalam beberapa tahun terakhir, banyak sekolah di Kota Z menerapkan program daur ulang sampah sebagai upaya mengurangi limbah plastik. Seperti halnya filter udara yang menyaring partikel berbahaya agar udara tetap bersih, program daur ulang sampah dapat mengurangi jumlah plastik yang mencemari lingkungan sehingga lingkungan menjadi lebih sehat bagi masyarakat. Jika limbah plastik terus meningkat, ekosistem akan terganggu dan keanekaragaman hayati akan menurun. Berdasarkan paragraf tersebut, jika daur ulang sampah disamakan dengan filter udara, manakah di bawah ini simpulan yang PALING MUNGKIN BENAR?",
+                options: [
+                    "Lingkungan tidak sehat hanya jika program daur ulang sampah tidak diterapkan.",
+                    "Udara yang tidak disaring akan mengganggu kesehatan lingkungan.",
+                    "Daur ulang sampah seperti filter udara yang dapat mengurangi pencemaran plastik.",
+                    "Tingginya limbah plastik ditandai dengan banyaknya program daur ulang sampah.",
+                    "Jika program daur ulang sampah diterapkan, penurunan keanekaragaman hayati dapat dicegah."
+                ],
+                correctAnswer: 4, 
+                explanation: "Hukum alam yang tertuang di teks merangkai rel kereta: Daur ulang sampah (Sang Filter) -> melumat polusi plastik setan -> menjaga imunitas kesehatan biosfer. Di akhir ditakut-takuti kalau tumpukan plastik naik, kiamat keanekaragaman hayati terpicu. Konstruksi Modus Tollens logikanya adalah: Selama mesin daur ulang diinjak gas (beroperasi penuh), ombak plastik itu dikempeskan, sehingga runtuhnya pilar ekosistem keragaman hayati tersebut bisa **dicegah**.<br><br><i>Kenapa opsi lain salah?</i><br>• (a) Kehadiran kalimat 'Hanya jika' arogan menolak andil bencana faktor alam yang lain.<br>• (b & c) Opsi yang ditelan jebakan betmen alegori literal bahasa Indonesia."
+            },
+            {
+                level: "Sulit",
+                question: "Bacalah dua informasi berikut!<br>(1) Dari total 1.500 siswa, sebanyak 900 siswa mengikuti kegiatan ekstrakurikuler.<br>(2) Setiap kegiatan ekstrakurikuler diikuti oleh 30 hingga 60 siswa dengan beberapa siswa mengikuti lebih dari satu kegiatan.<br>Pilihlah informasi yang dapat digunakan untuk menjawab pertanyaan, \"Apakah lebih dari setengah jumlah siswa mengikuti setidaknya satu kegiatan ekstrakurikuler?\"",
+                options: [
+                    "Cukup (1).",
+                    "Cukup (2).",
+                    "Informasi (1) dan (2).",
+                    "Menggunakan (1) saja atau (2) saja.",
+                    "Kedua informasi tidak cukup."
+                ],
+                correctAnswer: 0, 
+                explanation: "Sengketanya cuma minta kita menghitung aritmatika ringan: Apakah volume massa yang berpartisipasi merangsek batas psikologis 50% dari total semesta sekolah? <br>Garis 50% dari total kawanan murid = 1/2 * 1.500 jiwa = 750 orang.<br>Dari ketokan palu Pernyataan (1) kita langung disodorkan fakta bulat empiris: peserta aktif ekskul itu berjumlah 900 anak. (Dan secara matematika, angka 900 jauh mengangkangi garis 750). Pertanyaan terjawab mutlak dengan vonis 'YA'. Maka, bersenjatakan informasi **Cukup (1)** saja sudah cukup membantai habis kasus sengketa logis ini."
+            },
+            {
+                level: "Sulit",
+                question: "Bacalah dua informasi berikut!<br>(1) Sebuah tim olahraga memiliki 20 pemain dan rata-rata tinggi badan mereka adalah 175 cm.<br>(2) Terdapat lima pemain dengan tinggi badan lebih dari 190 cm.<br>Pilihlah informasi yang dapat digunakan untuk menjawab pertanyaan, \"Berapakah rata-rata tinggi badan 15 pemain lainnya?\"",
+                options: [
+                    "Cukup (1).",
+                    "Cukup (2).",
+                    "Informasi (1) dan (2).",
+                    "Menggunakan (1) saja atau (2) saja.",
+                    "Kedua informasi tidak cukup."
+                ],
+                correctAnswer: 4, 
+                explanation: "Anatomi rumusnya: Mendapatkan rata-rata gerombolan 15 orang spesifik memerlukan modal berupa (Total Tinggi 20 orang utuh — Minus Total Tinggi 5 orang Goliat) dibagi 15 anak.<br>Pernyataan (1) memberi modal berharga awal: Total Tinggi 20 prajurit = 20 orang * 175 cm = 3500 cm. (Satu langkah tapi belum konklusif).<br>Sayangnya, Pernyataan (2) melemparkan rudal asap karena dia menjabarkan variabel ukuran fisik kelima orang raksasa tersebut ke dalam alam antah-berantah **pertidaksamaan** ('> 190 cm'), bukan mematok angka presisi absolut (entah 191, 198, atau 210, dsb).<br>Gara-gara liarnya rentang probabilitas angka orang-orang tinggi ini, algoritma perhitungannya jadi tumpul mustahil bisa dieksekusi membuahkan hasil pasti mutlak. Makanya nasib akhir kesimpulan ini: **Kedua informasi tidak cukup** memecahkannya."
+            }
+        ];
+
+        // Aplikasi Logika
+        let currentQuestionIndex = 0;
+        let totalCorrect = 0;
+        let totalWrong = 0;
+        const userAnswers = new Array(quizData.length).fill(null);
+
+        // Elemen DOM
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const currentQNum = document.getElementById('current-q-num');
+        const totalQNum = document.getElementById('total-q-num');
+        const totalQNumFinal = document.getElementById('final-total');
+        const levelIndicator = document.getElementById('level-indicator');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const countCorrectEl = document.getElementById('count-correct');
+        const countWrongEl = document.getElementById('count-wrong');
+        
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const quizContainer = document.getElementById('quiz-container');
+        const resultContainer = document.getElementById('result-container');
+        const finalScoreElem = document.getElementById('final-score');
+        const accuracyElem = document.getElementById('accuracy-percent');
+        const scoreMessage = document.getElementById('score-message');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationTitle = document.getElementById('explanation-title');
+        const explanationText = document.getElementById('explanation-text');
+        
+        const navGridContainer = document.getElementById('nav-grid-container');
+        const questionNavGrid = document.getElementById('question-nav-grid');
+        const toggleNavBtn = document.getElementById('toggle-nav-btn');
+        const toggleNavIcon = document.getElementById('toggle-nav-icon');
+
+        // Navigasi Soal Toggle
+        toggleNavBtn.addEventListener('click', () => {
+            navGridContainer.classList.toggle('hidden');
+            toggleNavIcon.classList.toggle('rotate-180');
+        });
+
+        function initQuiz() {
+            totalQNum.textContent = quizData.length;
+            totalQNumFinal.textContent = quizData.length;
+            renderNavGrid();
+            loadQuestion();
+        }
+
+        function updateCounters() {
+            let correct = 0;
+            let wrong = 0;
+            userAnswers.forEach((ans, idx) => {
+                if (ans !== null) {
+                    if (ans === quizData[idx].correctAnswer) correct++;
+                    else wrong++;
+                }
+            });
+            totalCorrect = correct;
+            totalWrong = wrong;
+            countCorrectEl.textContent = correct;
+            countWrongEl.textContent = wrong;
+        }
+
+        // Generate Grid Navigasi Pertama Kali
+        function renderNavGrid() {
+            questionNavGrid.innerHTML = '';
+            quizData.forEach((_, idx) => {
+                const btn = document.createElement('button');
+                btn.id = `nav-btn-${idx}`;
+                btn.textContent = idx + 1;
+                btn.onclick = () => {
+                    currentQuestionIndex = idx;
+                    loadQuestion();
+                    // Menutup otomatis grid jika di layar kecil agar tidak memakan tempat (UX)
+                    if (window.innerWidth < 640 && !navGridContainer.classList.contains('hidden')) {
+                        navGridContainer.classList.add('hidden');
+                        toggleNavIcon.classList.remove('rotate-180');
+                    }
+                };
+                questionNavGrid.appendChild(btn);
+            });
+        }
+
+        // Memperbarui UI Grid berdasarkan Status (Current, Benar, Salah, Unanswered)
+        function updateNavGridUI() {
+            quizData.forEach((_, idx) => {
+                const btn = document.getElementById(`nav-btn-${idx}`);
+                if (!btn) return;
+                
+                const isAnswered = userAnswers[idx] !== null;
+                const isCorrect = isAnswered && userAnswers[idx] === quizData[idx].correctAnswer;
+                const isCurrent = idx === currentQuestionIndex;
+
+                let classes = 'h-10 w-full rounded-lg text-sm font-bold border transition-all flex items-center justify-center focus:outline-none ';
+                
+                if (isCurrent) {
+                    classes += 'ring-2 ring-primary ring-offset-1 scale-105 shadow-md z-10 relative ';
+                }
+
+                if (!isAnswered) {
+                    classes += isCurrent ? 'bg-primary text-white border-primary' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-100 active:bg-gray-200';
+                } else if (isCorrect) {
+                    classes += 'bg-green-100 text-green-700 border-green-400';
+                } else {
+                    classes += 'bg-red-100 text-red-700 border-red-400';
+                }
+
+                btn.className = classes;
+            });
+        }
+
+        function loadQuestion() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            const isAnswered = userAnswers[currentQuestionIndex] !== null;
+            const userAnswer = userAnswers[currentQuestionIndex];
+            
+            // Animasi & Teks
+            questionText.classList.remove('fade-in');
+            void questionText.offsetWidth; // trigger reflow
+            questionText.classList.add('fade-in');
+            
+            // Format line breaks for explicit new lines (important for the last 2 difficult questions)
+            let formattedQ = currentQuestion.question.replace(/\<br\>/g, '<br/>');
+            questionText.innerHTML = `<span class="font-bold mr-1 text-primary">${currentQuestionIndex + 1}.</span> ${formattedQ}`;
+            
+            // Meta informasi
+            currentQNum.textContent = currentQuestionIndex + 1;
+            levelIndicator.textContent = `Tingkat ${currentQuestion.level}`;
+            
+            // Warna label level
+            if (currentQuestion.level === 'Mudah') levelIndicator.className = 'w-full sm:w-auto text-center px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-widest bg-green-100 text-green-800 border border-green-200';
+            else if (currentQuestion.level === 'Menengah') levelIndicator.className = 'w-full sm:w-auto text-center px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-widest bg-yellow-100 text-yellow-800 border border-yellow-200';
+            else levelIndicator.className = 'w-full sm:w-auto text-center px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-widest bg-red-100 text-red-800 border border-red-200';
+
+            // Progress bar (Disesuaikan agar start di >0% untuk soal ke-1)
+            const percentage = Math.round(((currentQuestionIndex + 1) / quizData.length) * 100);
+            progressBar.style.width = `${percentage}%`;
+            progressPercent.textContent = `${percentage}%`;
+
+            // Update status UI Navigasi Soal
+            updateNavGridUI();
+
+            // Clear opsi lama
+            optionsContainer.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D', 'E'];
+
+            // Generate opsi (Portrait Optimized)
+            currentQuestion.options.forEach((optionText, index) => {
+                const optionDiv = document.createElement('div');
+                let baseClass = 'option-label p-4 md:p-5 border rounded-xl flex items-start transition-all ';
+
+                if (!isAnswered) {
+                    // Belum dijawab - bisa diklik
+                    baseClass += 'border-gray-200 bg-white hover:bg-blue-50 hover:border-blue-200 cursor-pointer shadow-sm hover:shadow active:scale-[0.98]';
+                    optionDiv.onclick = () => selectOption(index);
+                } else {
+                    // Sudah dijawab - kunci tampilan
+                    baseClass += 'cursor-default ';
+                    if (index === currentQuestion.correctAnswer) {
+                        baseClass += 'bg-green-50 border-green-500 shadow-md text-green-900 ring-2 ring-green-500 ring-opacity-50'; 
+                    } else if (index === userAnswer && index !== currentQuestion.correctAnswer) {
+                        baseClass += 'bg-red-50 border-red-400 text-red-900 ring-1 ring-red-400 ring-opacity-50'; 
+                    } else {
+                        baseClass += 'border-gray-200 bg-gray-50 opacity-40'; 
+                    }
+                }
+
+                optionDiv.className = baseClass;
+                
+                // Icon radio
+                let radioIcon = '';
+                if (!isAnswered) {
+                    radioIcon = `<div class="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-gray-300 flex items-center justify-center bg-white"></div>`;
+                } else {
+                    if (index === currentQuestion.correctAnswer) {
+                        radioIcon = `<i class="fas fa-check-circle text-green-500 text-xl md:text-2xl"></i>`;
+                    } else if (index === userAnswer && index !== currentQuestion.correctAnswer) {
+                        radioIcon = `<i class="fas fa-times-circle text-red-500 text-xl md:text-2xl"></i>`;
+                    } else {
+                        radioIcon = `<div class="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-gray-200 bg-gray-100"></div>`;
+                    }
+                }
+
+                optionDiv.innerHTML = `
+                    <div class="flex-shrink-0 mr-3 md:mr-4 mt-0.5">
+                        ${radioIcon}
+                    </div>
+                    <div class="w-full option-text text-gray-800">
+                        <span class="font-extrabold mr-1 text-gray-900">${labels[index]}.</span>
+                        <span class="leading-relaxed text-sm md:text-base">${optionText}</span>
+                    </div>
+                `;
+                optionsContainer.appendChild(optionDiv);
+            });
+
+            // Tampilkan penjelasan jika sudah dijawab
+            if (isAnswered) {
+                explanationContainer.classList.remove('hidden');
+                explanationContainer.classList.add('fade-in');
+                
+                if (userAnswer === currentQuestion.correctAnswer) {
+                    explanationContainer.className = 'mt-6 md:mt-8 p-4 md:p-6 rounded-xl border-l-4 border-green-500 bg-green-50 fade-in';
+                    explanationTitle.innerHTML = '<i class="fas fa-check-circle text-green-600 mr-2 text-xl md:text-2xl"></i> <span class="text-green-800 font-extrabold">Jawaban Anda Benar!</span>';
+                } else {
+                    explanationContainer.className = 'mt-6 md:mt-8 p-4 md:p-6 rounded-xl border-l-4 border-red-500 bg-red-50 fade-in';
+                    explanationTitle.innerHTML = `<i class="fas fa-times-circle text-red-600 mr-2 text-xl md:text-2xl"></i> <span class="text-red-800 font-extrabold">Jawaban Anda Salah.</span> <span class="ml-auto text-xs md:text-sm font-bold text-gray-700 bg-white px-3 md:px-4 py-1 rounded-full shadow-sm border border-gray-200 mt-2 sm:mt-0">Kunci: <span class="text-primary">${labels[currentQuestion.correctAnswer]}</span></span>`;
+                }
+                explanationText.innerHTML = currentQuestion.explanation;
+
+                // Kendali Navigasi Lanjut
+                if (currentQuestionIndex < quizData.length - 1) {
+                    nextBtn.classList.remove('hidden');
+                    submitBtn.classList.add('hidden');
+                } else {
+                    nextBtn.classList.add('hidden');
+                    submitBtn.classList.remove('hidden');
+                }
+            } else {
+                explanationContainer.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+                
+                // Menampilkan tombol "Lihat Skor Akhir" di nomor berapapun (termasuk belum dijawab) 
+                // jika sudah berada di halaman terakhir
+                if (currentQuestionIndex === quizData.length - 1) {
+                    submitBtn.classList.remove('hidden');
+                } else {
+                    submitBtn.classList.add('hidden');
+                }
+            }
+
+            // Kendali Tombol Sebelumnya
+            prevBtn.classList.toggle('hidden', currentQuestionIndex === 0);
+        }
+
+        function selectOption(selectedIndex) {
+            if (userAnswers[currentQuestionIndex] !== null) return;
+            
+            userAnswers[currentQuestionIndex] = selectedIndex;
+            updateCounters();
+            loadQuestion(); 
+            
+            // Auto scroll yang di-offset ke bawah agar opsi user tidak tertutup
+            setTimeout(() => {
+                const expl = document.getElementById('explanation-container');
+                const offset = 80; // Offset yang disesuaikan
+                const elementPosition = expl.getBoundingClientRect().top;
+                const offsetPosition = elementPosition + window.pageYOffset - offset;
+
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: "smooth"
+                });
+            }, 150);
+        }
+
+        function showResults() {
+            // Tampilkan konfirmasi hanya jika masih ada soal kosong
+            const unanswered = userAnswers.filter(ans => ans === null).length;
+            if (unanswered > 0) {
+                if (!confirm(`Anda masih memiliki ${unanswered} soal yang belum dijawab. Jawaban kosong akan dianggap salah. Yakin ingin mengakhiri kuis?`)) {
+                    return; // Batal kumpulkan
+                }
+            }
+
+            quizContainer.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            
+            finalScoreElem.textContent = totalCorrect;
+            
+            const accuracy = Math.round((totalCorrect / quizData.length) * 100);
+            accuracyElem.textContent = `${accuracy}%`;
+            
+            // Pesan
+            if (accuracy >= 80) {
+                scoreMessage.className = "mt-4 font-bold text-sm md:text-lg px-6 py-4 rounded-xl bg-green-100 text-green-800 border border-green-200 inline-block shadow-sm";
+                scoreMessage.innerHTML = "<i class='fas fa-star text-yellow-500 text-xl md:text-2xl block md:inline mb-2 md:mb-0 mr-2'></i>Luar biasa! Kemampuan penalaran logis Anda sangat tajam.";
+            } else if (accuracy >= 50) {
+                scoreMessage.className = "mt-4 font-bold text-sm md:text-lg px-6 py-4 rounded-xl bg-yellow-100 text-yellow-800 border border-yellow-200 inline-block shadow-sm";
+                scoreMessage.innerHTML = "<i class='fas fa-thumbs-up text-yellow-600 text-xl md:text-2xl block md:inline mb-2 md:mb-0 mr-2'></i>Bagus! Anda memiliki dasar logika yang baik, terus asah lagi.";
+            } else {
+                scoreMessage.className = "mt-4 font-bold text-sm md:text-lg px-6 py-4 rounded-xl bg-red-100 text-red-800 border border-red-200 inline-block shadow-sm";
+                scoreMessage.innerHTML = "<i class='fas fa-dumbbell text-red-600 text-xl md:text-2xl block md:inline mb-2 md:mb-0 mr-2'></i>Jangan menyerah! Banyak latihan akan membuat penalaran Anda lebih terasah.";
+            }
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+                window.scrollTo({ top: document.getElementById('quiz-container').offsetTop - 20, behavior: 'smooth' });
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion();
+                window.scrollTo({ top: document.getElementById('quiz-container').offsetTop - 20, behavior: 'smooth' });
+            }
+        });
+
+        submitBtn.addEventListener('click', () => {
+            showResults();
+            if(!resultContainer.classList.contains('hidden')) {
+                window.scrollTo({ top: document.getElementById('result-container').offsetTop - 20, behavior: 'smooth' });
+            }
+        });
+
+        restartBtn.addEventListener('click', () => {
+            currentQuestionIndex = 0;
+            totalCorrect = 0;
+            totalWrong = 0;
+            userAnswers.fill(null);
+            updateCounters();
+            
+            // Sembunyikan dan reset grid navigasi
+            navGridContainer.classList.add('hidden');
+            toggleNavIcon.classList.remove('rotate-180');
+            
+            resultContainer.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            initQuiz();
+            window.scrollTo({ top: document.getElementById('quiz-container').offsetTop - 20, behavior: 'smooth' });
+        });
+
+        initQuiz();
+        updateCounters();
+    </script>
+</body>
+</html>
